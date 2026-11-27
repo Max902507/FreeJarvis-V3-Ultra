@@ -1,0 +1,19 @@
+/* Project FreeJarvis · © Max Kröner · Lizenz: PolyForm Noncommercial 1.0.0 (siehe LICENSE) */
+/* Project FreeJarvis · gemeinsamer Rahmen für Gehirn, Studio und Welt */
+body.vollbild { overflow: hidden; }
+.seitenkopf { position: fixed; top: 12px; left: 12px; right: 12px; height: 50px; z-index: 20; display: flex; align-items: center; gap: 14px; padding: 0 16px; border-radius: 999px; }
+.seitenkopf a.zurueck { text-decoration: none; color: var(--text); font-size: 14px; }
+.seitenkopf h1 { font-size: 15px; letter-spacing: .12em; text-transform: uppercase; }
+.seitenkopf .rechts { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.knopf.klein { padding: 4px 12px; font-size: 13px; }
+.seitenleiste { position: fixed; top: 74px; bottom: 12px; width: 320px; z-index: 15; padding: 14px; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+.seitenleiste.links { left: 12px; }
+.seitenleiste.rechts { right: 12px; }
+.seitenleiste h2 { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--leise); margin-top: 6px; }
+.seitenleiste ul { margin: 0; padding-left: 18px; font-size: 13px; }
+.seitenleiste li { margin: 3px 0; }
+.umschalter { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.leinwand { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 1; }
+@media (max-width: 760px) { .seitenleiste { width: auto; left: 8px !important; right: 8px !important; top: auto; height: 45vh; } }
+#netz { touch-action: none; }
+@media (max-width: 760px) { .seitenkopf #zahlen { display: none; } .seitenkopf #suche { width: 120px !important; } .seitenkopf { gap: 8px; padding: 0 10px; } }

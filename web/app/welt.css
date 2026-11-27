@@ -1,0 +1,11 @@
+/* Project FreeJarvis · © Max Kröner · Lizenz: PolyForm Noncommercial 1.0.0 (siehe LICENSE) */
+#karte { background: var(--grund); }
+html[data-schema="dunkel"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9); }
+.leaflet-container { font: inherit; }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--grund-2); color: var(--text); border: 1px solid var(--rand); }
+.leaflet-control-zoom a { background: var(--grund-2) !important; color: var(--text) !important; }
+.leaflet-control-attribution { background: color-mix(in srgb, var(--grund) 70%, transparent) !important; color: var(--leise) !important; }
+.leaflet-control-attribution a { color: var(--leise) !important; }
+.leaflet-control-zoom { margin-top: 80px !important; }
+#news li, #videos li { line-height: 1.35; }
+#news small, #videos small { color: var(--leise); }

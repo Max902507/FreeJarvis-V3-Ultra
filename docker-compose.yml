@@ -1,0 +1,29 @@
+# Project FreeJarvis · © Max Kröner · Lizenz: PolyForm Noncommercial 1.0.0 (siehe LICENSE)
+# FreeJarvis 3 mit Docker (Linux):   docker compose up -d
+#
+# network_mode: host – Absicht, nicht Bequemlichkeit:
+#  - Der Zugang „nur dieser PC“ (http://localhost:5050, mit Geräteverwaltung) bleibt wirklich nur auf diesem Rechner.
+#  - Jarvis sieht die echten Heimnetz-Adressen des Rechners und stellt das Zertifikat für sie aus.
+# Ohne Host-Netz wäre localhost:5050 im Container eingesperrt, und man müsste Ports nach außen öffnen.
+# (Docker Desktop unter Windows/macOS: dort Jarvis lieber direkt mit Python starten.)
+#
+# Heimnetz für Handys einschalten: am Rechner http://localhost:5050 -> Einstellungen -> Netz -> heimnetz,
+# dann  docker compose restart.
+services:
+  jarvis:
+    build: .
+    image: freejarvis:3
+    container_name: freejarvis
+    network_mode: host
+    volumes:
+      - ./daten:/daten
+      - ./plugins:/plugins        # Plugins bleiben bei neuem Image erhalten
+    # Updates im Container: neues Paket entpacken, dann  docker compose build && docker compose up -d
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

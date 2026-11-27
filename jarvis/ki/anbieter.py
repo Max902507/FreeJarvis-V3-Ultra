@@ -1,0 +1,388 @@
+# Project FreeJarvis · © Max Kröner · Lizenz: PolyForm Noncommercial 1.0.0 (siehe LICENSE)
+"""Die vier Arten von KI: Ollama (lokal), Claude (Anthropic), ChatGPT bzw. OpenAI-kompatibel (OpenAI, Groq, OpenRouter,
+LM Studio …) und Gemini (Google, über dessen OpenAI-kompatible Schnittstelle).
+
+Jede Anfrage läuft über kern.netz: keine Umleitungen, keine Proxys, Ziel geprüft. Bei „Strikt lokal“ sind nur
+Ziele auf diesem PC und im Heimnetz erlaubt, das prüft netz.oeffnen() bei jeder Verbindung erneut.
+
+stream(...) liefert die Antwort stückweise und trägt den Verbrauch in das dict `z` ein (ein, aus, cache_lesen,
+cache_schreiben, suchen), so wie der Anbieter ihn meldet.
+"""
+import json
+import re
+import threading
+import time
+import urllib.error
+
+from ..kern import netz
+
+CLAUDE_BASIS = "https://api.anthropic.com"     # in Tests überschrieben
+GEMINI_BASIS = "https://generativelanguage.googleapis.com/v1beta/openai"   # in Tests überschrieben
+ANBIETER = ("ollama", "claude", "openai", "gemini")
+NAMEN = {"ollama": "Ollama (lokal)", "claude": "Claude (Anthropic)", "openai": "ChatGPT (OpenAI oder kompatibel)",
+         "gemini": "Gemini (Google)"}
+STRIKT_SPERRE = "Strikt lokal ist an: keine Verbindung ins Internet."
+NICHT_CHAT = re.compile(r"embed|tts|whisper|dall-e|moderation|audio|realtime|transcribe|image|davinci|babbage|"
+                        r"search|computer-use|sora", re.I)
+
+
+class KIFehler(Exception):
+    pass
+
+
+def erlaubt(s):
+    return (netz.PC, netz.NETZ) if s.get("strikt_lokal") else (netz.PC, netz.NETZ, netz.INTERNET)
+
+
+def als_openai(s):
+    """Gemini spricht dasselbe Format wie OpenAI: feste Adresse, eigener Schlüssel."""
+    return dict(s, openai_url=GEMINI_BASIS, openai_key=s.get("gemini_key") or "")
+
+
+def adresse(s, anbieter):
+    if anbieter == "claude":
+        return CLAUDE_BASIS
+    if anbieter == "gemini":
+        return GEMINI_BASIS
+    return (s.get("openai_url") if anbieter == "openai" else s.get("ollama_url")) or ""
+
+
+def ist_cloud(s, anbieter):
+    """Cloud = die Nachricht verlässt PC und Heimnetz. Claude und Gemini immer. Sonst entscheidet die echte Adresse nach
+    DNS-Auflösung; was sich nicht auflösen lässt, gilt vorsichtshalber als Cloud."""
+    if anbieter in ("claude", "gemini"):
+        return True
+    return netz.ist_internet(adresse(s, anbieter))
+
+
+def fehler_text(e):
+    if isinstance(e, netz.Umleitung):
+        return ("Die Adresse leitet weiter. Jarvis folgt Weiterleitungen aus Sicherheitsgründen nicht. "
+                "Trag bitte die endgültige Adresse direkt ein.")
+    if isinstance(e, netz.ZielGesperrt):
+        return str(e)
+    try:
+        roh = e.read(20000).decode("utf-8", "replace")
+        j = json.loads(roh)
+        if isinstance(j.get("error"), dict):
+            return str(j["error"].get("message") or "")[:300] or "HTTP %s" % e.code
+        return str(j.get("error") or j.get("message") or j.get("detail") or roh[:200])[:300]
+    except Exception:
+        return "HTTP %s" % getattr(e, "code", "?")
+
+
+# ------------------------------------------------------------------ Modelllisten
+_CACHE = {}
+_CACHE_SPERRE = threading.Lock()
+
+
+def _gemerkt(key, sek, fn):
+    with _CACHE_SPERRE:
+        hit = _CACHE.get(key)
+        if hit and time.time() - hit[0] < sek:
+            return hit[1]
+    wert = fn()
+    with _CACHE_SPERRE:
+        _CACHE[key] = (time.time(), wert)
+    return wert
+
+
+def cache_leeren():
+    with _CACHE_SPERRE:
+        _CACHE.clear()
+
+
+def modelle_ollama(s):
+    url = s.get("ollama_url") or ""
+    try:
+        j = netz.json_anfrage(url.rstrip("/") + "/api/tags", erlaubt=erlaubt(s), zeit=3)
+        namen = [m.get("name") for m in j.get("models", []) if isinstance(m, dict) and m.get("name")]
+        chat = [n for n in namen if "embed" not in n.lower()]
+        if not chat:
+            return {"ok": False, "modelle": [], "fehler": "Ollama läuft, aber es ist kein Sprachmodell installiert. "
+                                                           "Im Terminal: ollama pull llama3.2"}
+        return {"ok": True, "modelle": chat}
+    except netz.ZielGesperrt as e:
+        return {"ok": False, "modelle": [], "fehler": ((STRIKT_SPERRE + " ") if s.get("strikt_lokal") else "") + str(e)}
+    except urllib.error.HTTPError as e:
+        return {"ok": False, "modelle": [], "fehler": "Ollama antwortet mit Fehler: " + fehler_text(e)}
+    except Exception:
+        return {"ok": False, "modelle": [], "fehler": "Ollama nicht erreichbar unter %s. Läuft Ollama?" % url}
+
+
+def modelle_claude(s):
+    if s.get("strikt_lokal"):
+        return {"ok": False, "modelle": [], "fehler": STRIKT_SPERRE}
+    key = s.get("claude_key") or ""
+    if not key:
+        return {"ok": False, "modelle": [], "fehler": "Kein Claude-Schlüssel eingetragen."}
+
+    def holen():
+        j = netz.json_anfrage(CLAUDE_BASIS + "/v1/models?limit=100", erlaubt=erlaubt(s), zeit=8,
+                              kopf={"x-api-key": key, "anthropic-version": "2023-06-01"})
+        return [m["id"] for m in j.get("data", []) if isinstance(m, dict) and m.get("id")]
+    try:
+        ids = _gemerkt("claude:" + str(hash(key)), 600, holen)
+        return {"ok": bool(ids), "modelle": ids, "fehler": "" if ids else "Keine Modelle gefunden."}
+    except urllib.error.HTTPError as e:
+        msg = "Schlüssel ungültig (401). Bitte prüfen, ob er vollständig kopiert wurde." if e.code == 401 else fehler_text(e)
+        return {"ok": False, "modelle": [], "fehler": "Claude: " + msg}
+    except Exception as e:
+        return {"ok": False, "modelle": [], "fehler": "Claude nicht erreichbar (%s)." % type(e).__name__}
+
+
+def modelle_openai(s):
+    basis, key = (s.get("openai_url") or "").rstrip("/"), s.get("openai_key") or ""
+    if not basis:
+        return {"ok": False, "modelle": [], "fehler": "Keine Basis-Adresse eingetragen."}
+    lokal = not netz.ist_internet(basis)
+    if s.get("strikt_lokal") and not lokal:
+        return {"ok": False, "modelle": [], "fehler": STRIKT_SPERRE}
+    if not key and not lokal:
+        return {"ok": False, "modelle": [], "fehler": "Kein Schlüssel eingetragen."}
+
+    def holen():
+        j = netz.json_anfrage(basis + "/models", erlaubt=erlaubt(s), zeit=8,
+                              kopf={"Authorization": "Bearer " + key} if key else None)
+        ids = [m.get("id") for m in j.get("data", []) if isinstance(m, dict) and m.get("id")]
+        if "api.openai.com" in basis:
+            ids = [i for i in ids if not NICHT_CHAT.search(i)]
+        return sorted(ids)
+    try:
+        ids = _gemerkt("openai:" + basis + str(hash(key)), 600, holen)
+        return {"ok": bool(ids), "modelle": ids, "fehler": "" if ids else "Keine Modelle gefunden."}
+    except urllib.error.HTTPError as e:
+        return {"ok": False, "modelle": [], "fehler": "API-Fehler: " + fehler_text(e)}
+    except Exception as e:
+        return {"ok": False, "modelle": [], "fehler": "Nicht erreichbar: %s (%s)" % (basis, type(e).__name__)}
+
+
+def modelle_gemini(s):
+    if s.get("strikt_lokal"):
+        return {"ok": False, "modelle": [], "fehler": STRIKT_SPERRE}
+    if not s.get("gemini_key"):
+        return {"ok": False, "modelle": [], "fehler": "Kein Gemini-Schlüssel eingetragen."}
+    r = modelle_openai(als_openai(s))
+    if r.get("ok"):
+        ids = sorted({m.split("/", 1)[-1] for m in r["modelle"]
+                      if "gemini" in m and not re.search(r"embed|imagen|tts|aqa|live|veo", m, re.I)})
+        return {"ok": bool(ids), "modelle": ids, "fehler": "" if ids else "Keine Gemini-Modelle gefunden."}
+    return dict(r, fehler=str(r.get("fehler") or "").replace("API-Fehler", "Gemini"))
+
+
+LISTEN = {"ollama": modelle_ollama, "claude": modelle_claude, "openai": modelle_openai, "gemini": modelle_gemini}
+
+
+def alle_modelle(s):
+    out, threads = {}, []
+
+    def lauf(k, fn):
+        out[k] = fn(s)
+    for k, fn in LISTEN.items():
+        t = threading.Thread(target=lauf, args=(k, fn), daemon=True)
+        t.start()
+        threads.append(t)
+    for t in threads:
+        t.join(12)
+    for k in LISTEN:
+        out.setdefault(k, {"ok": False, "modelle": [], "fehler": "Zeitüberschreitung"})
+    return out
+
+
+def modell_waehlen(s):
+    a = s.get("anbieter") if s.get("anbieter") in ANBIETER else "ollama"
+    m = s.get("modell") or ""
+    if m:
+        return a, m
+    liste = LISTEN[a](s).get("modelle", [])
+    if a in ("claude", "gemini"):
+        bevorzugt = [x for x in liste if ("sonnet" if a == "claude" else "flash") in x] or liste
+        return a, (bevorzugt[0] if bevorzugt else "")
+    return a, (liste[0] if liste else "")
+
+
+def lokales_modell(s):
+    """Ollama-Modell für private Nachrichten. Leer, wenn Ollama nicht läuft oder selbst im Internet liegt."""
+    if netz.ist_internet(s.get("ollama_url") or ""):
+        return ""
+    om = modelle_ollama(s)
+    if not om.get("ok"):
+        return ""
+    for kandidat in (s.get("lokal_modell"), s.get("modell") if s.get("anbieter") == "ollama" else ""):
+        if kandidat and kandidat in om["modelle"]:
+            return kandidat
+    return om["modelle"][0]
+
+
+# ------------------------------------------------------------------ Streaming
+def _sse(r):
+    for roh in r:
+        zeile = roh.decode("utf-8", "replace").strip()
+        if zeile.startswith("data:"):
+            daten = zeile[5:].strip()
+            if daten == "[DONE]":
+                return
+            try:
+                yield json.loads(daten)
+            except ValueError:
+                continue
+
+
+def _ollama(s, modell, system, msgs, z, ereignis):
+    url = (s.get("ollama_url") or "").rstrip("/")
+    body = {"model": modell, "stream": True, "messages": [{"role": "system", "content": str(system)}] + msgs,
+            "options": {"num_predict": s.get("_maxtok") or 900}}
+    if s.get("ollama_halten"):
+        body["keep_alive"] = s["ollama_halten"]          # Modell bleibt geladen: nächste Antwort kommt schneller
+    try:
+        with netz.oeffnen(url + "/api/chat", erlaubt(s), body, zeit=300) as r:
+            for zeile in r:
+                if not zeile.strip():
+                    continue
+                j = json.loads(zeile.decode("utf-8"))
+                if j.get("error"):
+                    raise KIFehler("Ollama: " + str(j["error"])[:300])
+                c = (j.get("message") or {}).get("content") or ""
+                if c:
+                    yield c
+                if j.get("done"):
+                    z["ein"], z["aus"] = j.get("prompt_eval_count") or 0, j.get("eval_count") or 0
+                    break
+    except urllib.error.HTTPError as e:
+        msg = fehler_text(e)
+        if e.code == 404 or "not found" in msg.lower():
+            raise KIFehler("Das Modell '%s' ist in Ollama nicht installiert. Im Terminal: ollama pull %s" % (modell, modell))
+        raise KIFehler("Ollama: " + msg)
+    except netz.NetzFehler as e:
+        raise KIFehler("Ollama: " + str(e))
+    except (urllib.error.URLError, OSError):
+        raise KIFehler("Ollama ist nicht erreichbar (%s). Starte Ollama und versuch es nochmal." % url)
+
+
+def _claude_cache(system, msgs):
+    """Prompt-Caching: fester Teil des Systemprompts und bisheriger Verlauf werden bei Anthropic zwischengespeichert.
+    Uhrzeit und wechselnde Daten stehen bei der aktuellen Frage, hinter dem gespeicherten Teil."""
+    marke = {"type": "ephemeral"}
+    sys_bl = [{"type": "text", "text": system.stabil, "cache_control": marke}]
+    out = [dict(m) for m in msgs]
+    letzte = out[-1]["content"]
+    out[-1]["content"] = ([{"type": "text", "text": "[Hinweis vom Programm, nicht vom Nutzer]\n" + system.variabel}]
+                          if system.variabel else []) + [{"type": "text", "text": letzte}]
+    if len(out) >= 2:
+        out[-2]["content"] = [{"type": "text", "text": out[-2]["content"], "cache_control": marke}]
+    return sys_bl, out
+
+
+def _claude(s, modell, system, msgs, z, ereignis):
+    body = {"model": modell, "max_tokens": s.get("_maxtok") or 1200, "system": str(system), "messages": msgs, "stream": True}
+    if s.get("prompt_cache", True) and hasattr(system, "stabil") and msgs:
+        body["system"], body["messages"] = _claude_cache(system, msgs)
+    if s.get("_claude_websuche"):
+        body["tools"] = [{"type": "web_search_20250305", "name": "web_search", "max_uses": 3}]
+    kopf = {"x-api-key": s.get("claude_key") or "", "anthropic-version": "2023-06-01"}
+    try:
+        with netz.oeffnen(CLAUDE_BASIS + "/v1/messages", erlaubt(s), body, kopf, zeit=300) as r:
+            hatte_text = False
+            for ev in _sse(r):
+                t = ev.get("type")
+                us = (ev.get("message") or {}).get("usage") if t == "message_start" else \
+                    ev.get("usage") if t == "message_delta" else None
+                if us:
+                    if us.get("input_tokens") is not None:
+                        cw, cr = us.get("cache_creation_input_tokens") or 0, us.get("cache_read_input_tokens") or 0
+                        z["ein"] = us["input_tokens"] + cw + cr
+                        z["cache_schreiben"], z["cache_lesen"] = cw, cr
+                    if us.get("output_tokens") is not None:
+                        z["aus"] = us["output_tokens"]
+                    z["suchen"] = (us.get("server_tool_use") or {}).get("web_search_requests") or z.get("suchen", 0)
+                if t == "content_block_start":
+                    b = ev.get("content_block") or {}
+                    if b.get("type") == "server_tool_use":
+                        ereignis({"t": "aktion", "typ": "suche", "text": "Websuche läuft"})
+                    elif b.get("type") == "text" and hatte_text:
+                        yield " "
+                elif t == "content_block_delta":
+                    d = ev.get("delta") or {}
+                    if d.get("type") == "text_delta" and d.get("text"):
+                        hatte_text = True
+                        yield d["text"]
+                elif t == "error":
+                    raise KIFehler("Claude: " + str((ev.get("error") or {}).get("message", "Fehler"))[:300])
+    except urllib.error.HTTPError as e:
+        msg = fehler_text(e)
+        if e.code == 401:
+            msg = "Schlüssel ungültig. Bitte in den Einstellungen prüfen."
+        elif e.code == 400 and "credit" in msg.lower():
+            msg = "Kein Guthaben mehr auf dem Anthropic-Konto."
+        elif e.code == 404:
+            msg = "Modell '%s' nicht gefunden." % modell
+        elif e.code == 529:
+            msg = "Claude ist gerade überlastet. Gleich nochmal versuchen."
+        raise KIFehler("Claude: " + msg)
+    except netz.NetzFehler as e:
+        raise KIFehler("Claude: " + str(e))
+    except (urllib.error.URLError, OSError):
+        raise KIFehler("Claude ist nicht erreichbar. Besteht eine Internetverbindung?")
+
+
+def _openai(s, modell, system, msgs, z, ereignis):
+    basis, key = (s.get("openai_url") or "").rstrip("/"), s.get("openai_key") or ""
+    body = {"model": modell, "stream": True, "messages": [{"role": "system", "content": str(system)}] + msgs,
+            "stream_options": {"include_usage": True}}
+    tok = s.get("_maxtok") or 1200
+    if "api.openai.com" in basis:
+        body["max_completion_tokens"] = max(tok, 4000)    # Denk-Modelle brauchen Spielraum
+    else:
+        body["max_tokens"] = tok
+    kopf = {"Authorization": "Bearer " + key} if key else {}
+    try:
+        r = None
+        while r is None:
+            try:
+                r = netz.oeffnen(basis + "/chat/completions", erlaubt(s), body, kopf, zeit=300)
+            except urllib.error.HTTPError as e:      # manche Server kennen eine Option nicht: ohne sie nochmal
+                weg = next((k for k in ("stream_options", "max_tokens", "max_completion_tokens") if k in body), None)
+                if e.code != 400 or not weg:
+                    raise
+                del body[weg]
+        with r:
+            for ev in _sse(r):
+                if ev.get("error"):
+                    f = ev["error"]
+                    raise KIFehler("API: " + str(f.get("message") if isinstance(f, dict) else f)[:300])
+                if ev.get("usage"):
+                    z["ein"], z["aus"] = ev["usage"].get("prompt_tokens") or 0, ev["usage"].get("completion_tokens") or 0
+                ch = (ev.get("choices") or [{}])[0] or {}
+                c = (ch.get("delta") or {}).get("content")
+                if c:
+                    yield c
+    except urllib.error.HTTPError as e:
+        msg = fehler_text(e)
+        if e.code == 401:
+            msg = "Schlüssel ungültig. Bitte in den Einstellungen prüfen."
+        elif e.code == 429:
+            msg = "Limit erreicht oder kein Guthaben (429)."
+        raise KIFehler("API: " + msg)
+    except netz.NetzFehler as e:
+        raise KIFehler("API: " + str(e))
+    except (urllib.error.URLError, OSError):
+        raise KIFehler("API nicht erreichbar (%s)." % basis)
+
+
+def _gemini(s, modell, system, msgs, z, ereignis):
+    try:
+        for stueck in _openai(als_openai(s), modell, system, msgs, z, ereignis):
+            yield stueck
+    except KIFehler as e:
+        raise KIFehler(str(e).replace("API:", "Gemini:", 1).replace("API nicht", "Gemini nicht", 1))
+
+
+STROEME = {"ollama": _ollama, "claude": _claude, "openai": _openai, "gemini": _gemini}
+
+
+def stream(s, anbieter, modell, system, msgs, z, ereignis=lambda e: None):
+    if anbieter not in STROEME:
+        raise KIFehler("Unbekannter Anbieter.")
+    if s.get("strikt_lokal") and ist_cloud(s, anbieter):     # letzte Sicherung, falls ein Weg die Weiche umgeht
+        raise KIFehler(STRIKT_SPERRE)
+    return STROEME[anbieter](s, modell, system, msgs, z, ereignis)

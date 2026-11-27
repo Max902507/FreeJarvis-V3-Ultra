@@ -1,0 +1,102 @@
+# Project FreeJarvis · © Max Kröner · Lizenz: PolyForm Noncommercial 1.0.0 (siehe LICENSE)
+"""Modul datenschutz: Übersicht „Was bleibt auf deinem PC, was verlässt ihn?“ (wie in 2.1, Einstellungen → Datenschutz).
+
+Berechnet aus den aktuellen Einstellungen, mit derselben Prüfung wie beim Senden (anbieter.ist_cloud löst die Adresse
+wirklich auf: Ollama im Heimnetz zählt als lokal, eine Adresse im Internet als Cloud).
+"""
+from jarvis.ki import anbieter
+
+NAME = "datenschutz"
+TITEL = "Datenschutz"
+OPTIONEN = []
+
+ANBIETER_NAME = {"ollama": "Ollama", "claude": "Anthropic (Claude)", "openai": "OpenAI (ChatGPT) bzw. deinen Dienst",
+                 "gemini": "Google (Gemini)"}
+
+
+def uebersicht(app, s):
+    """Liste von {bereich, text, raus, symbol}. raus=True: verlässt den PC (bzw. das Heimnetz)."""
+    strikt = bool(s.get("strikt_lokal"))
+    a = s.get("anbieter") if s.get("anbieter") in anbieter.ANBIETER else "ollama"
+    cloud = anbieter.ist_cloud(s, a) and not strikt
+    wohin = ANBIETER_NAME.get(a, a)
+    L = []
+
+    def zeile(bereich, symbol, text, raus):
+        L.append({"bereich": bereich, "symbol": symbol, "text": text, "raus": bool(raus)})
+
+    if strikt:
+        zeile("KI-Anfragen", "ki", "Strikt lokal: nur deine lokale KI (Ollama) auf diesem PC oder im Heimnetz.", False)
+    elif cloud:
+        zeile("KI-Anfragen", "ki", "gehen an %s: deine Nachricht und die letzten Nachrichten des Gesprächs." % wohin, True)
+    else:
+        zeile("KI-Anfragen", "ki", "bleiben auf deinem PC bzw. in deinem Heimnetz (Ollama).", False)
+    gc = cloud and s.get("gedaechtnis_cloud")
+    zeile("Gedächtnis", "gehirn", ("wird bei Anfragen an %s mitgeschickt." % wohin) if gc else "bleibt auf deinem PC.", gc)
+    if cloud:
+        pw = bool(s.get("privat_weiche"))
+        zeile("Private Nachrichten", "schild", "werden erkannt und von der lokalen KI beantwortet. Läuft sie nicht, geht nichts raus."
+              if pw else "gehen ebenfalls in die Cloud (Privat-Weiche ist aus).", not pw)
+    if strikt:
+        zeile("Spracheingabe", "mikro", "aus (Strikt lokal). Bitte tippen.", False)
+    else:
+        zeile("Spracheingabe", "mikro", "läuft über einen Online-Dienst des Browsers (Chrome: Google, Edge: Microsoft)"
+              + (", nur wenn du das Mikrofon einschaltest." if s.get("mikro") == "aus" else "."), True)
+    st = s.get("stimme")
+    if st == "aus":
+        zeile("Sprachausgabe", "stimme", "aus.", False)
+    elif st == "piper":
+        zeile("Sprachausgabe", "stimme", "Piper spricht auf deinem PC.", False)
+    elif st == "elevenlabs" and not strikt:
+        zeile("Sprachausgabe", "stimme", "Antworten aus der Cloud gehen zum Vorlesen an ElevenLabs"
+              + (", lokale Antworten auch." if s.get("stimme_lokal_cloud") else ". Lokale Antworten liest der Browser."), True)
+    else:
+        zeile("Sprachausgabe", "stimme", "nur Stimmen, die auf deinem PC installiert sind." if strikt else
+              "Browser-Stimme. Stimmen mit „Online“ oder „Natural“ im Namen laufen über Server von Microsoft bzw. Google.", not strikt)
+    if "wetter" in app.dienste:
+        zeile("Wetter", "welt", "aus (Strikt lokal)." if strikt else "nur der Ortsname geht an Open-Meteo.", not strikt)
+    if s.get("welt_an") and not strikt:
+        zeile("Nachrichten & Weltkarte", "welt", "Nachrichten-Feeds, Live-Daten und Kartenkacheln (OpenStreetMap sieht deine "
+              "IP und den Kartenausschnitt) kommen aus dem Internet.", True)
+    if s.get("websuche") and not strikt:
+        if s.get("suche_dienst") == "searxng" and s.get("suche_url"):
+            zeile("Websuche", "suche", "Suchbegriffe gehen an deine SearXNG-Instanz, die damit Suchmaschinen fragt. "
+                  "Bei privaten Daten wird nicht gesucht.", True)
+        elif a == "claude" and cloud:
+            zeile("Websuche", "suche", "Claude sucht bei Bedarf selbst im Web.", True)
+    if s.get("pc_an"):
+        pc = cloud and s.get("pc_cloud")
+        zeile("PC-Steuerung", "pc", ("Ordnerlisten und gelesene Dateien gehen an %s." % wohin) if pc else
+              "Dateiinhalte bleiben auf deinem PC" + (" (Lesen geht nur mit lokaler KI)." if cloud else "."), pc)
+    if s.get("sehen_an"):
+        sc = s.get("sehen_anbieter") == "wie_ki" and s.get("sehen_cloud") and cloud
+        zeile("Kamera & Bildschirm", "auge", "Fotos gehen an die Cloud-KI, nur auf deinen Klick." if sc else
+              "Fotos sieht nur die lokale KI, nur auf deinen Klick.", sc)
+    if s.get("mail_an"):
+        mc = cloud and s.get("mail_cloud")
+        zeile("Mail", "mail", "Mails werden von deinem Postfach gelesen" + (" und an %s gegeben." % wohin if mc else
+              "; Inhalte sieht nur die lokale KI."), True)
+    if s.get("ha_an"):
+        zeile("Home Assistant", "haus", "Befehle gehen an deinen Home Assistant (meist im Heimnetz).",
+              anbieter.netz.ist_internet(s.get("ha_url") or ""))
+    if s.get("twitch_an") and not strikt:
+        zeile("Twitch", "stream", "Jarvis liest den öffentlichen Chat deines Kanals.", True)
+    team = app.dienste.get("bots")
+    if team is not None:
+        aktive = team.aktive()
+        if aktive:
+            wolke = [b["name"] for b in aktive if team.ist_cloud(s, b)]
+            zeile("Bots", "team", "arbeiten nur lokal." if strikt or not wolke else
+                  "Cloud-Bots: %s. Ihre Aufgaben gehen an den jeweiligen Anbieter." % ", ".join(wolke[:6]), bool(wolke) and not strikt)
+    kosten_hinweis = ""
+    if cloud and not float(s.get("kosten_limit") or 0):
+        kosten_hinweis = "Tipp: Unter Kosten ein Monatslimit setzen."
+    raus = sum(1 for z in L if z["raus"])
+    return {"zeilen": L, "raus": raus, "lokal": len(L) - raus, "strikt": strikt, "hinweis": kosten_hinweis,
+            "ki_ort": "cloud" if cloud else "lokal"}
+
+
+def einrichten(app):
+    def route(a):
+        return dict(uebersicht(app, app.einstellungen.alle()), ok=True)
+    app.route("GET", "/api/datenschutz/uebersicht", route)

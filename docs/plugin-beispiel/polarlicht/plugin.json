@@ -1,0 +1,14 @@
+{
+  "id": "polarlicht",
+  "name": "Polarlicht (Beispiel)",
+  "version": "1.0.0",
+  "autor": "Max Kröner",
+  "beschreibung": "Beispiel-Plugin: eine neue Oberfläche, eine kleine Server-Funktion und eine eigene Seite.",
+  "mindest_version": "3.0.0",
+  "oberflaeche": {
+    "name": "Polarlicht",
+    "beschreibung": "Wehende Lichtvorhänge am Nachthimmel. Aus dem Beispiel-Plugin.",
+    "farben": ["#020712", "#3dffb0", "#c9fff0"]
+  },
+  "seite": "index.html"
+}

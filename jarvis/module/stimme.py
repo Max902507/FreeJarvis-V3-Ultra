@@ -1,0 +1,292 @@
+# Project FreeJarvis · © Max Kröner · Lizenz: PolyForm Noncommercial 1.0.0 (siehe LICENSE)
+"""Modul stimme: Vorlesen mit der Browser-Stimme oder mit ElevenLabs.
+
+Browser-Stimme: läuft im Browser. Achtung, manche Browser-Stimmen (z. B. „Google Deutsch“ in Chrome) sind Online-Stimmen
+und schicken den Text an den Hersteller. Bei „Strikt lokal“ nimmt Jarvis nur Stimmen, die der Browser als lokal meldet,
+sonst bleibt er stumm.
+
+ElevenLabs: Der Text geht an ElevenLabs (Cloud). Deshalb:
+- bei „Strikt lokal“ gesperrt
+- Antworten aus lokalen oder privaten Gesprächen gehen NICHT an ElevenLabs, außer du erlaubst es ausdrücklich
+  („Lokale Antworten an ElevenLabs“). Dann liest die Browser-Stimme vor. (2.1 hat hier nicht unterschieden.)
+- Zwischenspeicher (optional, Standard aus): gleiche Sätze kosten nur einmal. Die Audiodateien enthalten den
+  gesprochenen Text und liegen in daten/stimme_cache/.
+"""
+import hashlib
+import os
+import re
+import subprocess
+import uuid
+import urllib.error
+import urllib.parse
+
+from jarvis.ki import anbieter
+from jarvis.kern import netz
+from jarvis.kern.einstellungen import Option
+from jarvis.kern.http import JarvisFehler
+
+NAME = "stimme"
+TITEL = "Stimme"
+G = "stimme"
+FUELL_STANDARD = """[start]
+Moment, ich schau mir das an.
+Alles klar, ich kümmere mich drum.
+Sekunde, ich sortiere das kurz.
+[suche]
+Ich schau mal, was das Netz dazu sagt.
+Ich suche dir das raus.
+[treffer]
+Da kommt was rein, ich werte es aus.
+Die ersten Treffer sind da.
+[werkzeug]
+Ich erledige das gerade.
+Einen Schritt noch.
+[bot]
+Ich frage kurz einen Kollegen aus dem Team.
+[warten]
+Dauert einen Moment länger, bleib dran."""
+FUELL_ARTEN = ("start", "suche", "treffer", "werkzeug", "bot", "warten")
+
+
+def fuellsaetze_lesen(text):
+    out, art = {}, "start"
+    for zeile in str(text or "").splitlines():
+        z = zeile.strip()
+        if not z or z.startswith("#"):
+            continue
+        m = re.match(r"^\[\s*([a-zäöü_]+)\s*\]$", z, re.I)
+        if m:
+            art = m.group(1).lower()
+            continue
+        if art in FUELL_ARTEN and len(out.setdefault(art, [])) < 20:
+            out[art].append(z[:160])
+    return out
+
+
+OPTIONEN = [
+    Option("stimme", "wahl", "browser", G, "Stimme",
+           "Browser: sofort da, liest satzweise. Piper: lokale Stimme in guter Qualität (Zusatzprogramm, "
+           "siehe Anleitung). ElevenLabs: Cloud-Stimme.", wahl=["browser", "piper", "elevenlabs", "aus"], namen={"browser": "Browser", "piper": "Piper (lokal)", "elevenlabs": "ElevenLabs (Cloud)", "aus": "aus"}),
+    Option("satzweise", "bool", True, G, "Satzweise vorlesen",
+           "Die Stimme beginnt nach dem ersten Satz, nicht erst nach der ganzen Antwort."),
+    Option("piper_pfad", "text", "", G, "Piper-Programm",
+           "Voller Pfad zu piper.exe (Windows) bzw. piper. Download: github.com/rhasspy/piper (Releases).", max_laenge=400),
+    Option("piper_stimme", "text", "", G, "Piper-Stimme",
+           "Voller Pfad zur Stimmdatei *.onnx (daneben muss die gleichnamige *.onnx.json liegen), z. B. de_DE-thorsten-medium.onnx.",
+           max_laenge=400),
+    Option("mikro", "wahl", "aus", G, "Mikrofon",
+           "Nur auf Knopfdruck, nach jeder Antwort wieder zuhören oder dauernd zuhören. "
+           "Die Spracherkennung des Browsers nutzt einen Online-Dienst (Chrome/Edge) und ist bei „Strikt lokal“ gesperrt.",
+           wahl=["aus", "nach_antwort", "immer"], namen={"aus": "nur auf Knopfdruck", "nach_antwort": "nach jeder Antwort", "immer": "immer"}),
+    Option("weckwort_an", "bool", False, G, "Nur auf Weckwort reagieren", "Jarvis reagiert nur, wenn das Wort fällt."),
+    Option("weckwort", "text", "Jarvis", G, "Weckwort", max_laenge=30),
+    Option("browser_stimme", "text", "", G, "Browser-Stimme", "Name der Stimme. Leer = Standard des Browsers.", max_laenge=120),
+    Option("tempo", "float", 1.0, G, "Tempo", minimum=0.5, maximum=2.0, regler=(0.05, "×")),
+    Option("tonhoehe", "float", 1.0, G, "Tonhöhe", minimum=0.5, maximum=2.0, regler=(0.05, "×")),
+    Option("lautstaerke", "float", 1.0, G, "Lautstärke", minimum=0.0, maximum=1.0, regler=(0.05, "%")),
+    Option("eleven_key", "text", "", G, "ElevenLabs-Schlüssel", geheim=True, max_laenge=300),
+    Option("eleven_voice", "text", "", G, "ElevenLabs-Stimmen-ID", max_laenge=80),
+    Option("eleven_modell", "text", "eleven_multilingual_v2", G, "ElevenLabs-Modell", max_laenge=80),
+    Option("stimme_lokal_cloud", "bool", False, "datenschutz", "Lokale Antworten an ElevenLabs",
+           "Aus: Antworten aus lokalen oder privaten Gesprächen liest die Browser-Stimme vor."),
+    Option("fuellsaetze_an", "bool", False, G, "Füllsätze",
+           "Während Jarvis arbeitet, sagt er kurz, was gerade wirklich passiert (Suche, Werkzeug, Bot …). Mit derselben "
+           "Stimme wie die Antworten, auch mit ElevenLabs oder Piper (jeder Satz wird einmal erzeugt und gespeichert)."),
+    Option("fuellsaetze", "text", FUELL_STANDARD, G, "Füllsätze je Arbeitsschritt",
+           "Abschnitte [start], [suche], [treffer], [werkzeug], [bot], [warten]. Eine Zeile je Satz.", max_laenge=4000),
+    Option("stimme_cache", "bool", False, G, "Stimmen-Zwischenspeicher",
+           "Gleiche Sätze kosten nur einmal. Die Audiodateien liegen in daten/stimme_cache."),
+]
+ELEVEN_URL = "https://api.elevenlabs.io"          # in Tests überschrieben
+MAX_TEXT = 1200
+CACHE_MAX = 300
+TEIL_MAX = 320            # Zeichen je vorgelesenem Teil (ein bis wenige Sätze)
+ABKUERZUNGEN = {"z", "b", "bzw", "ca", "usw", "etc", "dr", "nr", "st", "vgl", "d", "h", "u", "a", "o", "s", "ggf", "inkl",
+                "evtl", "mio", "mrd", "bspw", "str", "jh", "prof", "hr", "fr", "tel", "abs", "bzgl"}
+PIPER_ZEIT = 30
+
+
+def saetze(text, laenge=TEIL_MAX):
+    """Teilt eine Antwort in vorlesbare Teile: an Satzenden, kurze Sätze zusammengefasst, lange hart gekürzt.
+    Abkürzungen wie „z. B.“ und Zahlen wie „1. Mai“ trennen nicht. Gleiche Eingabe gibt immer gleiche Teile."""
+    text = re.sub(r"\s+", " ", (text or "").strip())[:MAX_TEXT * 4]
+    stuecke, start = [], 0
+    for m in re.finditer(r"[.!?…:;]+[\"'»)\]]*\s", text):
+        ende = m.end()
+        vorher = text[start:m.start()].split(" ")[-1]
+        if vorher[-1:].isdigit() or vorher.strip("(").lower().rstrip(".").split(".")[-1] in ABKUERZUNGEN:
+            continue
+        stuecke.append(text[start:ende].strip())
+        start = ende
+    if text[start:].strip():
+        stuecke.append(text[start:].strip())
+    teile = []
+    for st in stuecke:
+        while len(st) > laenge:
+            schnitt = st.rfind(" ", 0, laenge)
+            schnitt = schnitt if schnitt > laenge // 2 else laenge
+            teile.append(st[:schnitt].strip())
+            st = st[schnitt:].strip()
+        if len(teile) > 1 and len(teile[-1]) + len(st) + 1 <= 160:  # kurze Sätze zusammen (nicht der erste: schneller Start)
+            teile[-1] += " " + st
+        elif st:
+            teile.append(st)
+    return teile
+
+
+def piper_ausfuehren(befehl, eingabe):
+    """Eigene Funktion, damit Tests sie ersetzen können. Gibt den Rückgabewert des Programms zurück."""
+    try:
+        return subprocess.run(befehl, input=eingabe, capture_output=True, timeout=PIPER_ZEIT,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode
+    except subprocess.TimeoutExpired:
+        raise JarvisFehler(504, "Piper hat zu lange gebraucht.")
+    except OSError as e:
+        raise JarvisFehler(502, "Piper ließ sich nicht starten: %s" % e)
+
+
+class Stimme(object):
+    def __init__(self, app):
+        self.app = app
+        self.ordner = os.path.join(app.daten, "stimme_cache")
+        self.ordner_tmp = os.path.join(app.daten, "stimme_tmp")
+
+    def _cache_pfad(self, s, text):
+        h = hashlib.sha256(("%s|%s|%s" % (s.get("eleven_voice"), s.get("eleven_modell"), text)).encode("utf-8")).hexdigest()[:40]
+        return os.path.join(self.ordner, h + ".mp3")
+
+    def _aufraeumen(self):
+        try:
+            dateien = sorted((os.path.join(self.ordner, n) for n in os.listdir(self.ordner) if n.endswith(".mp3")),
+                             key=os.path.getmtime)
+            for p in dateien[:-CACHE_MAX]:
+                os.remove(p)
+        except OSError:
+            pass
+
+    def piper(self, s, text):
+        """Lokale Stimme: startet das eingestellte Piper-Programm (keine Shell, feste Argumente, Zeitlimit).
+        Gibt WAV-Daten zurück. Nur Programme mit dem Namen piper/piper.exe und Stimmen *.onnx."""
+        prog, modell = (s.get("piper_pfad") or "").strip(), (s.get("piper_stimme") or "").strip()
+        if os.path.basename(prog).lower() not in ("piper", "piper.exe") or not os.path.isfile(prog):
+            raise JarvisFehler(409, "Piper: Programm nicht gefunden. In den Einstellungen den Pfad zu piper.exe eintragen.")
+        if not modell.lower().endswith(".onnx") or not os.path.isfile(modell) or not os.path.isfile(modell + ".json"):
+            raise JarvisFehler(409, "Piper: Stimme nicht gefunden (*.onnx mit *.onnx.json daneben).")
+        os.makedirs(self.ordner_tmp, exist_ok=True)
+        ziel = os.path.join(self.ordner_tmp, "teil-%s.wav" % uuid.uuid4().hex)
+        tempo = float(s.get("tempo") or 1.0)
+        try:
+            ergebnis = piper_ausfuehren([prog, "--model", modell, "--output_file", ziel,
+                                         "--length_scale", "%.2f" % (1.0 / max(0.5, min(2.0, tempo)))],
+                                        text.strip()[:MAX_TEXT].encode("utf-8"))
+            if ergebnis != 0 or not os.path.isfile(ziel):
+                raise JarvisFehler(502, "Piper konnte nicht sprechen (Rückgabe %s)." % ergebnis)
+            with open(ziel, "rb") as f:
+                return f.read(20_000_000)
+        finally:
+            try:
+                os.remove(ziel)
+            except OSError:
+                pass
+
+    def erzeugen(self, s, text, immer_cache=False):
+        if s.get("strikt_lokal"):
+            raise JarvisFehler(409, "Strikt lokal ist an: ElevenLabs ist gesperrt.")
+        key, vid = s.get("eleven_key"), s.get("eleven_voice")
+        if not key or not vid:
+            raise JarvisFehler(409, "ElevenLabs: Schlüssel oder Stimmen-ID fehlt.")
+        text = text.strip()[:MAX_TEXT]
+        cache = self._cache_pfad(s, text) if (s.get("stimme_cache") or immer_cache) else None
+        if cache and os.path.isfile(cache):
+            with open(cache, "rb") as f:
+                return f.read()
+        body = {"text": text, "model_id": s.get("eleven_modell") or "eleven_multilingual_v2",
+                "voice_settings": {"stability": 0.45, "similarity_boost": 0.8}}
+        url = "%s/v1/text-to-speech/%s?output_format=mp3_44100_128" % (ELEVEN_URL, urllib.parse.quote(vid, safe=""))
+        try:
+            with netz.oeffnen(url, anbieter.erlaubt(s), body, {"xi-api-key": key, "accept": "audio/mpeg"}, zeit=60) as r:
+                audio = netz.lesen(r, 10_000_000)
+        except urllib.error.HTTPError as e:
+            raise JarvisFehler(502, "ElevenLabs: " + anbieter.fehler_text(e))
+        except netz.NetzFehler as e:
+            raise JarvisFehler(502, "ElevenLabs: " + str(e))
+        except (urllib.error.URLError, OSError):
+            raise JarvisFehler(502, "ElevenLabs nicht erreichbar.")
+        if cache:
+            try:
+                os.makedirs(self.ordner, exist_ok=True)
+                with open(cache, "wb") as f:
+                    f.write(audio)
+                self._aufraeumen()
+            except OSError:
+                pass
+        return audio
+
+
+def einrichten(app):
+    st = Stimme(app)
+    app.dienste["stimme"] = st
+
+    def sprechen(a):
+        s = app.einstellungen.alle()
+        art = s.get("stimme")
+        if art not in ("elevenlabs", "piper"):
+            raise JarvisFehler(409, "Weder ElevenLabs noch Piper ist als Stimme gewählt.")
+        gid, idx, teil = a.daten.get("gespraech"), a.daten.get("nachricht"), a.daten.get("teil")
+        fuell = a.daten.get("fuellsatz")
+        if fuell is not None:
+            # Füllsatz mit der eigenen Stimme: Der Browser nennt nur Art und Nummer, den Text nimmt der Server aus
+            # deiner Füllsatz-Liste. So gelangt über diesen Weg nie Gesprächsinhalt zu ElevenLabs. Füllsätze werden
+            # immer zwischengespeichert: Jeder Satz kostet nur einmal und kommt danach sofort.
+            nr = a.daten.get("nr")
+            liste = fuellsaetze_lesen(s.get("fuellsaetze")).get(fuell) if isinstance(fuell, str) else None
+            if not s.get("fuellsaetze_an") or not liste or isinstance(nr, bool) or not isinstance(nr, int) or not 0 <= nr < len(liste):
+                raise JarvisFehler(404, "Füllsatz nicht gefunden.")
+            if art == "piper":
+                a.binaer(st.piper(s, liste[nr]), "audio/wav")
+            else:
+                a.binaer(st.erzeugen(s, liste[nr], immer_cache=True), "audio/mpeg")
+            return None
+        if teil is not None and (isinstance(teil, bool) or not isinstance(teil, int) or not 0 <= teil < 200):
+            raise JarvisFehler(400, "Ungültiger Teil.")
+        if gid is not None:
+            gs = app.dienste.get("gespraeche")
+            g = gs.laden(gid) if gs and isinstance(gid, str) else None
+            if g is None or isinstance(idx, bool) or not isinstance(idx, int) or not 0 <= idx < len(g["nachrichten"]):
+                raise JarvisFehler(404, "Nachricht nicht gefunden.")
+            m = g["nachrichten"][idx]
+            frage = g["nachrichten"][idx - 1] if idx > 0 else {}
+            lokal = m.get("ort") != "cloud" or frage.get("privat")
+            if art == "elevenlabs" and lokal and not s.get("stimme_lokal_cloud"):
+                raise JarvisFehler(403, "Lokale Antwort: bleibt auf dem PC, die Browser-Stimme liest vor.")
+            text = m.get("text") or ""
+        elif art == "piper":
+            text = a.daten.get("text")              # lokal: freier Text verlässt den PC nicht
+            if not isinstance(text, str):
+                raise JarvisFehler(400, "Text fehlt.")
+        else:
+            # Freier Text: Der Server weiß nicht, woher er stammt. Deshalb nur, wenn lokale Texte an ElevenLabs dürfen.
+            if not s.get("stimme_lokal_cloud"):
+                raise JarvisFehler(403, "Freier Text geht nur an ElevenLabs, wenn lokale Antworten erlaubt sind.")
+            text = a.daten.get("text")
+            if not isinstance(text, str):
+                raise JarvisFehler(400, "Text fehlt.")
+        if not text.strip():
+            raise JarvisFehler(400, "Text fehlt.")
+        extra = []
+        if teil is not None:
+            # Satzweise: Teil n der Antwort; der Browser lädt den nächsten, während dieser spielt.
+            teile = saetze(text)
+            if teil >= len(teile):
+                raise JarvisFehler(404, "Kein weiterer Teil.")
+            text = teile[teil]
+            extra = [("X-Jarvis-Teile", str(len(teile)))]
+        if art == "piper":
+            a.binaer(st.piper(s, text), "audio/wav", extra)
+        else:
+            a.binaer(st.erzeugen(s, text), "audio/mpeg", extra)
+        return None
+
+    app.route("POST", "/api/stimme", sprechen)
+    app.route("GET", "/api/fuellsaetze", lambda a: {"ok": True, "an": app.einstellungen.wert("fuellsaetze_an"),
+                                                    "saetze": fuellsaetze_lesen(app.einstellungen.wert("fuellsaetze"))})

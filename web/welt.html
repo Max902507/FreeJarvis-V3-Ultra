@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- Project FreeJarvis · © Max Kröner · Lizenz: PolyForm Noncommercial 1.0.0 (siehe LICENSE) -->
+<html lang="de" data-schema="dunkel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project FreeJarvis · Welt</title>
+<link rel="stylesheet" href="/kern/design.css">
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/app/seite.css">
+<link rel="stylesheet" href="/app/welt.css">
+<script src="/kern/jarvis.js" defer></script>
+<script src="/app/shell.js" defer></script>
+<script src="/vendor/leaflet/leaflet.js" defer></script>
+<script src="/app/welt.js" defer></script>
+</head>
+<body class="vollbild">
+<div id="karte" class="leinwand" aria-label="Weltkarte"></div>
+<header class="seitenkopf glas">
+  <a class="zurueck" href="/">← Zentrale</a>
+  <h1>Welt</h1>
+  <span id="hinweis" class="leise"></span>
+</header>
+<aside class="seitenleiste rechts glas" aria-label="Ebenen und Nachrichten">
+  <h2>Live-Ebenen</h2>
+  <label class="umschalter"><span class="schalter"><input type="checkbox" id="e-erdbeben" checked><span></span></span> Erdbeben (24 h)</label>
+  <label class="umschalter"><span class="schalter"><input type="checkbox" id="e-feuer"><span></span></span> Brände und Vulkane</label>
+  <label class="umschalter"><span class="schalter"><input type="checkbox" id="e-flugzeuge"><span></span></span> Flugverkehr (Kartenmitte)</label>
+  <p id="satz" class="leise"></p>
+  <h2>Nachrichten</h2>
+  <form id="news-form" class="zeile"><input type="text" id="news-thema" placeholder="Thema (leer = Schlagzeilen)"><button class="knopf klein">Laden</button></form>
+  <ul id="news"></ul>
+  <h2>Videos</h2>
+  <form id="video-form" class="zeile"><input type="text" id="video-q" placeholder="Suchbegriff"><button class="knopf klein">Suchen</button></form>
+  <ul id="videos"></ul>
+  <p class="leise"><small>Kartenkacheln: © OpenStreetMap-Mitwirkende. Beim Anzeigen erfährt OpenStreetMap den Kartenausschnitt und deine IP-Adresse. Bei „Strikt lokal“ werden keine Kacheln geladen.</small></p>
+</aside>
+</body>
+</html>

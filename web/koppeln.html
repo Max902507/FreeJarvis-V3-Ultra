@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- Project FreeJarvis · © Max Kröner · Lizenz: PolyForm Noncommercial 1.0.0 (siehe LICENSE) -->
+<html lang="de" data-schema="dunkel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Project FreeJarvis · Gerät koppeln</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#05080e">
+<link rel="icon" href="/symbole/jarvis-192.png">
+<link rel="apple-touch-icon" href="/symbole/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Jarvis">
+<link rel="stylesheet" href="/kern/design.css">
+<link rel="stylesheet" href="/app/koppeln.css">
+<script src="/kern/jarvis.js" defer></script>
+<script src="/app/koppeln.js" defer></script>
+</head>
+<body class="koppeln-seite">
+<main class="karte glas">
+  <div class="ring" aria-hidden="true"></div>
+  <h1>Gerät koppeln</h1>
+  <p class="leise">Dieses Gerät ist noch nicht mit Jarvis verbunden. Am PC unter <b>Einstellungen → Geräte</b> einen
+    Code erzeugen und hier eingeben (oder den QR-Code scannen).</p>
+  <form id="form" autocomplete="off">
+    <label for="code">Code vom PC</label>
+    <input id="code" type="text" inputmode="text" autocapitalize="characters" spellcheck="false" maxlength="14"
+           placeholder="ABCDE-FGHJK" required>
+    <button class="knopf" type="submit" id="los">Koppeln</button>
+  </form>
+  <p id="meldung" role="status" aria-live="polite"></p>
+  <div id="schritt2" class="schritt2" hidden>
+    <h2>Wichtig: Schritt 2</h2>
+    <p>Installiere jetzt einmal das Zertifikat (unten aufklappen). Solange der Browser dem Zertifikat nicht vertraut,
+      kann er die Kopplung beim Schließen vergessen. Dann müsstest du neu koppeln. Mit Zertifikat bleibt das Gerät
+      400 Tage gekoppelt, und du kannst Jarvis als App installieren.</p>
+  </div>
+  <a id="weiter" class="knopf" href="/" hidden>Zu Jarvis</a>
+
+  <details id="zertifikat">
+    <summary>Warnung wegen des Zertifikats dauerhaft loswerden</summary>
+    <p>Jarvis verschlüsselt mit einem eigenen Zertifikat. Damit dein Gerät ihm ohne Warnung vertraut (und du Jarvis
+      später als App installieren kannst), installiere einmal das Zertifikat der Jarvis-CA:</p>
+    <p><a class="knopf leer" href="/api/geraete/ca" download="FreeJarvis-CA.crt">Zertifikat herunterladen</a></p>
+    <ul>
+      <li><b>Android:</b> Einstellungen → Sicherheit → Verschlüsselung &amp; Anmeldedaten → Zertifikat installieren → CA-Zertifikat.</li>
+      <li><b>iPhone/iPad:</b> Profil öffnen und installieren (Einstellungen → Profil geladen), dann unter Allgemein → Info →
+        Zertifikatsvertrauenseinstellungen „FreeJarvis Heimnetz-CA“ einschalten.</li>
+    </ul>
+    <p class="leise">Vergleiche vorher den Fingerabdruck mit dem, den der PC unter Einstellungen → Geräte anzeigt.
+      Installiere nur ein Zertifikat, das von deinem eigenen PC kommt.</p>
+  </details>
+</main>
+</body>
+</html>

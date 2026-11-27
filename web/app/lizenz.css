@@ -1,0 +1,14 @@
+/* Project FreeJarvis · © Max Kröner · Lizenz: PolyForm Noncommercial 1.0.0 (siehe LICENSE) */
+/* Lizenzseite */
+.lizenz .karte { margin: 14px 0; }
+.lizenz h2 { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 18px; }
+.lizenz ul { margin: 0; padding-left: 20px; }
+.lizenz li { margin: 6px 0; }
+.lizenz .zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.lizenz .zwei .karte { margin: 0; }
+.lizenz .erlaubt { border-color: color-mix(in srgb, var(--gut) 55%, transparent); }
+.lizenz .erlaubt h2 .ic { color: var(--gut); }
+.lizenz .verboten { border-color: color-mix(in srgb, var(--gefahr) 55%, transparent); }
+.lizenz .verboten h2 .ic { color: var(--gefahr); }
+.lizenz h2 .ic { color: var(--akzent-glanz); }
+@media (max-width: 760px) { .lizenz .zwei { grid-template-columns: 1fr; } }

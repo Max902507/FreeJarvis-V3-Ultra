@@ -1,0 +1,285 @@
+# Project FreeJarvis · © Max Kröner · Lizenz: PolyForm Noncommercial 1.0.0 (siehe LICENSE)
+"""Modul befehle: Was Jarvis ohne KI erkennt und erledigt. Funktioniert mit jedem Modell und kostet keine Token.
+
+- Timer und Erinnerungen („Erinnere mich in 10 Minuten an den Tee“)
+- Webseiten öffnen („Öffne YouTube“, „Öffne heise.de“)
+- Wetter, Systemwerte, Weck-Briefing („Guten Morgen“, „Lagebericht“)
+- eigene Routinen: Satz -> Aktion (Webseite, Timer, Briefing, fester Text)
+
+Ausgeführt wird im Browser (Timer läuft dort, Webseite öffnet sich dort). Der Server liefert Aktionen und echte Daten.
+Die KI bekommt die Daten als Kontext und formuliert nur. Im Sparmodus antwortet Jarvis bei reinen Befehlen selbst.
+
+Wichtig (aus Prüfbericht 2.1, F-09): Verneinte Sätze („Kinoabend bitte nicht starten“), Erklärfragen und echte Fragen
+lösen keine Routine aus. Höfliche Bitten („Kannst du … starten?“) schon.
+"""
+import re
+
+from jarvis.kern import systemwerte
+from jarvis.kern.einstellungen import Option, UngueltigerWert, url_pruefen
+
+NAME = "befehle"
+TITEL = "Befehle & Routinen"
+
+ROUTINE_AKTIONEN = ["briefing", "webseite", "timer", "sagen", "homeassistant", "webhook"]
+OPTIONEN = [
+    Option("links", "objekte", [], "befehle", "Eigene Links",
+           "Webseiten, die Jarvis auf Zuruf öffnet: „Öffne Name“ oder ein Stichwort. Nur https.",
+           max_eintraege=60, felder=[
+               Option("name", "text", "", titel="Name", max_laenge=40),
+               Option("url", "url", "", titel="Adresse", max_laenge=1500),
+               Option("stichwoerter", "text", "", titel="Stichwörter (mit Komma)", max_laenge=300),
+               Option("info", "text", "", titel="Beschreibung", max_laenge=140),
+           ]),
+    Option("routinen", "objekte", [
+        {"satz": "guten morgen", "aktion": "briefing", "wert": ""},
+        {"satz": "öffne youtube", "aktion": "webseite", "wert": "https://www.youtube.com"},
+        {"satz": "pause machen", "aktion": "timer", "wert": "15"},
+    ], "befehle", "Eigene Routinen",
+        "Sagst du den Satz, führt Jarvis die Aktion aus. Timer: Wert in Minuten. Webseite: Adresse. Sagen: fester Text. "
+        "homeassistant: Dienst und Gerät, z. B. light.turn_on light.flur. webhook: Adresse, optional JSON dahinter.",
+        max_eintraege=50, felder=[
+            Option("satz", "text", "", titel="Satz", max_laenge=80),
+            Option("aktion", "wahl", "sagen", titel="Aktion", wahl=ROUTINE_AKTIONEN),
+            Option("wert", "text", "", titel="Wert", max_laenge=500),
+        ]),
+]
+
+SEITEN = {"youtube": "https://www.youtube.com", "google": "https://www.google.com", "twitch": "https://www.twitch.tv",
+          "github": "https://github.com", "wikipedia": "https://de.wikipedia.org", "gmail": "https://mail.google.com",
+          "netflix": "https://www.netflix.com", "spotify": "https://open.spotify.com", "amazon": "https://www.amazon.de",
+          "reddit": "https://www.reddit.com", "maps": "https://maps.google.com", "google maps": "https://maps.google.com",
+          "wetter": "https://www.wetteronline.de", "nachrichten": "https://www.tagesschau.de",
+          "tagesschau": "https://www.tagesschau.de"}
+ZAHL = {"ein": 1, "eine": 1, "einer": 1, "einem": 1, "zwei": 2, "drei": 3, "vier": 4, "fünf": 5, "fuenf": 5, "sechs": 6,
+        "sieben": 7, "acht": 8, "neun": 9, "zehn": 10, "elf": 11, "zwölf": 12, "fünfzehn": 15, "zwanzig": 20,
+        "dreißig": 30, "dreissig": 30, "vierzig": 40, "fünfzig": 50, "sechzig": 60, "halbe": 0.5}
+BRIEF_RE = re.compile(r"\b(bist du da|bist du wach|wach auf|aufwachen|briefing|lagebericht|status ?bericht|status bitte|"
+                      r"guten morgen|moin|melde dich)\b")
+WETTER_RE = re.compile(r"wetter|regnet|\bregen\b|schnee|grad (draußen|draussen)|temperatur|draußen|draussen|regenschirm|"
+                       r"\bjacke\b|sonnig|sonne scheint")
+SYS_RE = re.compile(r"\b(system|cpu|prozessor|arbeitsspeicher|ram|festplatte|auslastung|speicherplatz|rechner)\b")
+TIMER_RE = re.compile(r"(?:in|nach|für|auf)\s+(\d+(?:[.,]\d+)?|" + "|".join(ZAHL) + r")\s*(sekunden?|sek|minuten?|min|stunden?|std)\b")
+OEFFNEN_RE = re.compile(r"\b(öffne|oeffne|öffnen|mach .* auf|geh auf|gehe auf|zeig mir die seite|ruf .* auf|starte)\b")
+VERNEINT_RE = re.compile(r"\b(nicht|nichts|kein|keine|keinen|keinem|keiner|nie|niemals)\b")
+FRAGE_RE = re.compile(r"^\s*(?:und\s+|aber\s+)?(?:was|wie|warum|wieso|weshalb|wann|wer|wo|welche\w*|ist|sind|läuft|laeuft|"
+                      r"hast|hat|gibt|erklär\w*|erklaer\w*|beschreib\w*)\b")
+HOEFLICH_RE = re.compile(r"^\s*(?:bitte\s+)?(?:kannst|könntest|koenntest|würdest|wuerdest|magst|kann ich)\b")
+
+
+PERSONA_RE = re.compile(r"^\s*(?:persönlichkeit|persoenlichkeit|persona|profil)\s*:\s*(.+)$", re.I)
+
+
+def _norm(t):
+    return re.sub(r"[^a-z0-9äöüß ]", "", (t or "").lower()).strip()
+
+
+def kein_befehl(u, satz=""):
+    """True, wenn der Satz zwar die Routine nennt, aber nichts ausgelöst werden soll."""
+    n, sn = _norm(u), _norm(satz)
+    if VERNEINT_RE.search(n) and not VERNEINT_RE.search(sn):
+        return True
+    if sn and FRAGE_RE.search(sn):
+        return False
+    if FRAGE_RE.search(n):
+        return True
+    return u.rstrip().endswith("?") and not HOEFLICH_RE.search(n)
+
+
+def dauer_text(sek):
+    if sek >= 60:
+        m = sek / 60
+        return ("%g Minute" if m == 1 else "%g Minuten") % m
+    return "%d Sekunde%s" % (sek, "" if sek == 1 else "n")
+
+
+def timer_erkennen(u):
+    if not re.search(r"erinner|timer|wecker|weck mich|stopp?uhr|countdown|sag mir bescheid|sag bescheid", u):
+        return None
+    m = TIMER_RE.search(u)
+    if not m:
+        return None
+    roh = m.group(1).replace(",", ".")
+    n = ZAHL.get(roh)
+    if n is None:
+        try:
+            n = float(roh)
+        except ValueError:
+            return None
+    einheit = m.group(2)
+    sek = n * (3600 if einheit.startswith(("stunde", "std")) else 60 if einheit.startswith("min") else 1)
+    if not 1 <= sek <= 86400:
+        return None
+    rest = u[m.end():].strip()
+    rest = re.sub(r"^(an|daran|dass|das|zu|ans|mich|bitte)\s+", "", rest)
+    rest = re.sub(r"^(dass|das|an)\s+", "", rest).strip(" .!?")
+    rest = re.split(r"\s+(?:und|dann)\s+(?:öffne|oeffne|mach|zeig|stell|sag|wechsel|merk|starte|such)\b", rest)[0].strip(" ,.")
+    if not rest:
+        vorn = re.sub(r".*?(erinner\w*\s+(mich\s+)?(an|daran)?)", "", u[:m.start()]).strip(" ,.")
+        rest = vorn if vorn and len(vorn) < 80 and not re.search(r"timer|weck|stell|countdown|stopp", vorn) else ""
+    return {"sek": int(sek), "text": rest[:120] or "Timer abgelaufen"}
+
+
+def sichere_url(w):
+    w = (w or "").strip()
+    if not w:
+        return None
+    if not re.match(r"^https?://", w, re.I):
+        w = "https://" + w
+    try:
+        url_pruefen(w)
+    except UngueltigerWert:
+        return None
+    return w
+
+
+def webseite_erkennen(u, links=()):
+    if not OEFFNEN_RE.search(u):
+        return None
+    n = _norm(u)
+    for l in sorted(links or [], key=lambda x: -len(x.get("name") or "")):
+        url = l.get("url") or ""
+        if not url.startswith("https://"):
+            continue
+        schluessel = [_norm(l.get("name"))] + [_norm(k) for k in (l.get("stichwoerter") or "").split(",")]
+        if any(k and len(k) >= 3 and re.search(r"(?<![a-z0-9äöüß])" + re.escape(k) + r"(?![a-z0-9äöüß])", n) for k in schluessel):
+            return {"url": url, "name": l.get("name") or url}
+    m = re.search(r"(https?://\S+|\b[\w-]+(?:\.[\w-]+)*\.(?:de|com|org|net|io|tv|eu|info|at|ch)\b\S*)", u)
+    if m:
+        url = sichere_url(m.group(1).rstrip(".,!?"))
+        if url:
+            return {"url": url, "name": m.group(1).rstrip(".,!?")}
+    for name in sorted(SEITEN, key=len, reverse=True):
+        if re.search(r"\b" + re.escape(name) + r"\b", u):
+            return {"url": SEITEN[name], "name": name.title()}
+    return None
+
+
+class Ergebnis(object):
+    """aktionen: Ereignisse für den Browser. kontext: echte Daten für die KI. direkt: feste Antwort ohne KI.
+    kurz: fertige Bestätigungen. Nur wenn JEDER Kontext eine Bestätigung hat, ist die KI-Rückfrage verzichtbar."""
+
+    def __init__(self):
+        self.aktionen, self.kontext, self.direkt, self._kurz = [], [], None, []
+        self.fremd = False        # True: im Kontext steht fremder Text (Schlagzeilen, Videotitel)
+
+    def hinzu(self, aktion=None, kontext=None, kurz=None):
+        if aktion:
+            self.aktionen.append(dict(aktion, t="aktion"))
+        if kontext:
+            self.kontext.append(kontext)
+            self._kurz.append(kurz)
+
+    @property
+    def kurz(self):
+        return " ".join(self._kurz) if self._kurz and all(self._kurz) else ""
+
+    def leer(self):
+        return not (self.aktionen or self.kontext or self.direkt)
+
+
+class Befehle(object):
+    def __init__(self, app):
+        self.app = app
+
+    def erkennen(self, text, s, ohne_webseite=False):
+        u = text.lower()
+        e = Ergebnis()
+        pm = PERSONA_RE.match(text)
+        if pm:
+            name = pm.group(1).strip(" .!?")
+            profile = s.get("persona_profile") or []
+            treffer = next((p for p in profile if p.get("name", "").lower() == name.lower()), None)
+            if name.lower() in ("standard", "normal", "aus"):
+                self.app.einstellungen.aendern({"persona_aktiv": ""})
+                e.direkt = "Zurück zur normalen Persönlichkeit."
+            elif treffer:
+                self.app.einstellungen.aendern({"persona_aktiv": treffer["name"]})
+                e.direkt = "Persönlichkeit gewechselt: %s." % treffer["name"]
+            else:
+                e.direkt = "Das Profil kenne ich nicht. Vorhanden: %s." % (", ".join(p["name"] for p in profile) or "keine")
+            e.hinzu({"typ": "persona", "aktiv": self.app.einstellungen.wert("persona_aktiv")})
+            return e
+        briefing = bool(BRIEF_RE.search(u))
+        for r in s.get("routinen") or []:
+            satz = _norm(r.get("satz"))
+            if not satz or satz not in _norm(u) or kein_befehl(u, r.get("satz", "")):
+                continue
+            a, w = r.get("aktion"), (r.get("wert") or "").strip()
+            e.hinzu({"typ": "routine", "satz": r["satz"]})
+            if a == "briefing":
+                briefing = True
+            elif a == "webseite":
+                url = sichere_url(w)
+                if url:
+                    e.hinzu({"typ": "webseite", "url": url, "name": r["satz"]},
+                            "Die Webseite %s wird gerade geöffnet (Routine '%s'). Bestätige in einem kurzen Satz." % (url, r["satz"]),
+                            "Ich öffne die Seite.")
+            elif a == "sagen" and w:
+                e.direkt = w
+            elif a in ("homeassistant", "webhook") and w:
+                ha = self.app.dienste.get("homeassistant")
+                if ha:
+                    ok, info = (ha.routine if a == "homeassistant" else ha.webhook)(s, w)
+                    e.hinzu({"typ": "ha", "ok": ok, "text": r["satz"], "info": info},
+                            "Routine '%s': %s. Sag das dem Nutzer in einem kurzen Satz, erfinde nichts dazu." % (r["satz"], info),
+                            ("Erledigt: " if ok else "Das hat nicht geklappt: ") + info + ".")
+            elif a == "timer":
+                try:
+                    sek = int(float(w.replace(",", ".")) * 60)
+                except ValueError:
+                    sek = 0
+                if 1 <= sek <= 86400:
+                    e.hinzu({"typ": "timer", "sek": sek, "text": r["satz"]},
+                            "Ein Timer über %s läuft jetzt (Routine '%s'). Bestätige kurz." % (dauer_text(sek), r["satz"]),
+                            "Timer läuft: %s." % dauer_text(sek))
+
+        t = timer_erkennen(u)
+        if t and not any(a.get("typ") == "timer" for a in e.aktionen):
+            e.hinzu(dict(t, typ="timer"), "Ein Timer läuft jetzt: %s, Erinnerungstext: '%s'. Bestätige kurz."
+                    % (dauer_text(t["sek"]), t["text"]), "Timer läuft: %s." % dauer_text(t["sek"]))
+
+        w = None if ohne_webseite else webseite_erkennen(u, s.get("links"))
+        if w and not any(a.get("typ") == "webseite" for a in e.aktionen):
+            e.hinzu(dict(w, typ="webseite"), "Die Webseite %s wird gerade geöffnet. Bestätige in einem kurzen Satz." % w["name"],
+                    "Ich öffne %s." % w["name"])
+
+        welt = self.app.dienste.get("welt")
+        if welt and not w and not briefing and not e.aktionen and welt.erkennen(text, s, e):
+            e.fremd = any(a.get("typ") in ("nachrichten", "videos") for a in e.aktionen)
+            return e
+
+        wetter = self.app.dienste.get("wetter")
+        if briefing:
+            sw = systemwerte.messen(self.app.daten)
+            ww = wetter.jetzt() if wetter else {"fehler": "Wetter-Modul aus", "ort": ""}
+            from jarvis.module.wetter import satz as wetter_satz
+            e.hinzu({"typ": "briefing", "system": sw, "wetter": ww},
+                    "WECK-BRIEFING. Nutze nur diese echten Daten:\n" + systemwerte.satz(sw) + "\n" + wetter_satz(ww) +
+                    "\nAblauf, locker gesprochen, ohne Aufzählungszeichen: 1) Sag, dass du da bist. Ist 'Auffällig' = nichts, "
+                    "sag 'dein System läuft sauber', sonst nenne das Auffällige. Nenne zwei der Werte. 2) Das Wetter in einem "
+                    "Satz. 3) 'Heute steht an': nur, was im GEDÄCHTNIS nach Termin, Vorhaben oder To-do klingt. Steht nichts "
+                    "drin oder hast du kein Gedächtnis, sag das in einem Satz. 4) Kurze Frage, womit du helfen kannst. "
+                    "Höchstens sechs Sätze.")
+        else:
+            if WETTER_RE.search(u) and wetter and not w:
+                from jarvis.module.wetter import kurzsatz, satz as wetter_satz
+                ww = wetter.jetzt()
+                e.hinzu({"typ": "wetter", "wetter": ww}, wetter_satz(ww), kurzsatz(ww))
+            if SYS_RE.search(u):
+                sw = systemwerte.messen(self.app.daten)
+                e.hinzu({"typ": "system", "system": sw}, systemwerte.satz(sw), None)
+        return e
+
+
+def einrichten(app):
+    b = Befehle(app)
+    app.dienste["befehle"] = b
+
+    def testen(a):
+        text = a.daten.get("text")
+        if not isinstance(text, str) or not text.strip():
+            return 400, {"ok": False, "fehler": "Text fehlt."}
+        e = b.erkennen(text[:500], app.einstellungen.alle())
+        return {"ok": True, "aktionen": e.aktionen, "kontext": e.kontext, "direkt": e.direkt, "kurz": e.kurz}
+
+    app.route("POST", "/api/befehle/testen", testen)     # für Bastler: zeigt, was ein Satz auslösen würde

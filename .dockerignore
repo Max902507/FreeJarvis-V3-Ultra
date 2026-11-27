@@ -1,0 +1,10 @@
+daten/
+**/__pycache__/
+**/*.pyc
+tests/
+docs/
+dienst/
+.git/
+*.log
+plugins/
+sicherung/

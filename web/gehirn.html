@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- Project FreeJarvis · © Max Kröner · Lizenz: PolyForm Noncommercial 1.0.0 (siehe LICENSE) -->
+<html lang="de" data-schema="dunkel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project FreeJarvis · Gehirn</title>
+<link rel="stylesheet" href="/kern/design.css">
+<link rel="stylesheet" href="/app/seite.css">
+<script src="/kern/jarvis.js" defer></script>
+<script src="/app/shell.js" defer></script>
+<script src="/app/gehirn.js" defer></script>
+</head>
+<body class="vollbild">
+<canvas id="netz" class="leinwand" aria-label="Gehirn: Gedächtnis, Bots und Missionen als Netz"></canvas>
+<header class="seitenkopf glas">
+  <a class="zurueck" href="/">← Zentrale</a>
+  <h1>Gehirn</h1>
+  <span id="zahlen" class="leise"></span>
+  <span class="rechts">
+    <input type="text" id="suche" placeholder="Suchen …" style="width:200px;padding:5px 12px;border-radius:999px">
+    <button type="button" id="mitte" class="knopf klein">Mitte</button>
+  </span>
+</header>
+<aside id="detail" class="seitenleiste rechts glas" hidden aria-live="polite"></aside>
+</body>
+</html>

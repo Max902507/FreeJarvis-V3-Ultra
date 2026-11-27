@@ -1,0 +1,83 @@
+/* Project FreeJarvis · © Max Kröner · Lizenz: PolyForm Noncommercial 1.0.0 (siehe LICENSE) */
+/* Project FreeJarvis · Zentrale (Hauptoberfläche) */
+body.zentrale { overflow: hidden; }
+.thema-gl { position: fixed; top: 0; left: 0; height: 100vh; width: 100vw; z-index: 0; display: block; }
+#kern { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; }
+.zentrale .oben, .zentrale .schiene, .zentrale .widgets, .zentrale .buehne, .zentrale .chat-panel, .zentrale .schublade { position: fixed; z-index: 2; }
+
+.oben { top: 12px; left: 12px; right: 12px; height: 54px; display: flex; align-items: center; gap: 14px; padding: 0 16px; border-radius: 999px; }
+.marke { display: flex; align-items: center; gap: 10px; }
+.marke strong { letter-spacing: .12em; text-transform: uppercase; font-size: 14px; }
+.ring.klein { width: 22px; height: 22px; border-width: 2px; }
+.modellwahl select { width: auto; max-width: 280px; padding: 5px 10px; border-radius: 999px; font-size: 13px; }
+.versteckt { display: none; }
+.zustand { font-size: 13px; min-width: 120px; }
+.werkzeuge { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+
+.schiene { top: 80px; left: 12px; bottom: 12px; width: 76px; display: flex; flex-direction: column; gap: 6px; padding: 10px 8px; align-items: stretch; }
+.schiene button, .schiene a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border: 1px solid transparent; border-radius: 12px; background: none; color: var(--text); font: inherit; font-size: 20px; cursor: pointer; text-decoration: none; }
+.schiene span { font-size: 10px; color: var(--leise); letter-spacing: .04em; }
+.schiene button:hover, .schiene a:hover { background: var(--flaeche-2); }
+.schiene button.aktiv { border-color: var(--akzent-mittel); background: var(--akzent-weich); }
+.schiene button:disabled { opacity: .35; cursor: default; }
+.schiene a.unten { margin-top: auto; }
+
+.widgets { top: 80px; left: 100px; width: 250px; bottom: 12px; display: flex; flex-direction: column; gap: 10px; overflow: auto; padding-right: 4px; }
+.kachel { padding: 12px 14px; border-radius: var(--radius); background: var(--flaeche); border: 1px solid var(--rand); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); }
+.kachel h3 { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--leise); margin-bottom: 6px; font-weight: 600; }
+.kachel .gross { font-size: 30px; font-weight: 300; line-height: 1.1; }
+.kachel .balken { height: 6px; border-radius: 3px; background: var(--flaeche-2); overflow: hidden; margin: 4px 0 8px; }
+.kachel .balken i { display: block; height: 100%; background: var(--akzent); box-shadow: 0 0 8px var(--akzent); transition: width calc(.6s * var(--tempo)); }
+.kachel ul { margin: 0; padding-left: 16px; font-size: 13px; }
+.kachel small { color: var(--leise); }
+
+.buehne { left: 362px; right: 452px; bottom: 40px; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.live { min-height: 24px; font-size: 18px; color: var(--akzent-glanz); text-align: center; }
+.untertitel { max-width: 640px; text-align: center; font-size: 16px; color: var(--text); opacity: .85; text-shadow: 0 2px 12px var(--grund); }
+
+.chat-panel { top: 80px; right: 12px; bottom: 12px; width: 428px; display: flex; flex-direction: column; overflow: hidden; }
+.chat-panel #nachrichten { flex: 1; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.chat-panel .eingabe { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--rand); align-items: flex-end; }
+.chat-panel textarea { flex: 1; resize: none; max-height: 160px; border-radius: 14px; }
+#mikro.an { background: var(--akzent); color: #000; box-shadow: 0 0 18px var(--akzent); }
+#mikro.gesperrt { opacity: .4; }
+.chat-panel.zu { display: none; }
+
+.schublade { top: 80px; left: 100px; width: 300px; bottom: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; z-index: 3 !important; }
+.schublade #liste { overflow: auto; display: flex; flex-direction: column; gap: 4px; }
+.schublade #liste button { text-align: left; background: none; border: 1px solid transparent; color: var(--text); padding: 8px 10px; border-radius: 8px; cursor: pointer; font: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.schublade #liste button:hover, .schublade #liste button.aktiv { border-color: var(--rand); background: var(--flaeche-2); }
+
+@media (max-width: 1100px) { .widgets { display: none; } .buehne { left: 100px; } }
+@media (max-width: 760px) {
+  .schiene { top: auto; bottom: 0; left: 0; right: 0; width: auto; height: 64px; flex-direction: row; border-radius: 0; padding: 6px; }
+  .schiene a.unten { margin: 0; }
+  .chat-panel { left: 8px; right: 8px; width: auto; bottom: 72px; top: 76px; }
+  .buehne { display: none; }
+  .oben { left: 8px; right: 8px; gap: 8px; }
+  .zustand, .modellwahl { display: none; }
+  .schublade { left: 8px; right: 8px; width: auto; bottom: 72px; }
+}
+
+/* Symbole in Leiste und Kopf */
+.schiene .ic { width: 22px; height: 22px; stroke-width: 1.5; }
+.schiene button.aktiv .ic, .schiene a:hover .ic { color: var(--akzent-glanz); }
+.werkzeuge .knopf .ic { width: 18px; height: 18px; }
+#mikro .ic { width: 20px; height: 20px; }
+
+/* Kreisende Bots */
+#bots-ebene { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; pointer-events: none; }
+body.bot-hover { cursor: pointer; }
+.botkarte { position: fixed; z-index: 6; width: 270px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.botkarte .kopf { display: flex; gap: 8px; align-items: center; margin: 0; }
+.botkarte .kopf i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.botkarte .kopf .abzeichen { margin-left: auto; }
+.botkarte p { margin: 2px 0; }
+.botkarte .arbeitet { color: var(--akzent-glanz); }
+.botkarte .zeile { margin-top: 6px; }
+
+/* Fußzeile: Lizenz und Copyright, dezent */
+.fuss { position: fixed; z-index: 2; left: 50%; transform: translateX(-50%); bottom: 10px; font-size: 11px; color: var(--leise); opacity: .7; display: flex; gap: 10px; }
+.fuss a { color: var(--leise); text-decoration: none; }
+.fuss a:hover { color: var(--akzent-glanz); }
+@media (max-width: 760px) { .fuss { display: none; } }

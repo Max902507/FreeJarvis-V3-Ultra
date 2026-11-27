@@ -1,0 +1,35 @@
+# Project FreeJarvis · © Max Kröner · Lizenz: PolyForm Noncommercial 1.0.0 (siehe LICENSE)
+# FreeJarvis 3 als Benutzerdienst unter Linux (systemd), z. B. auf einem Raspberry Pi oder Heimserver.
+#
+# Einrichten (als dein normaler Benutzer, NICHT als root):
+#   mkdir -p ~/.config/systemd/user
+#   cp dienst/freejarvis.service ~/.config/systemd/user/
+#   # Pfad unten anpassen, falls FreeJarvis nicht in ~/FreeJarvis liegt
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now freejarvis
+#   loginctl enable-linger "$USER"      # läuft dann auch ohne Anmeldung weiter
+#
+# Status / Ausgaben:  systemctl --user status freejarvis   ·   journalctl --user -u freejarvis
+#
+# Ohne Bildschirm am Server koppeln: Die Geräteverwaltung gibt es nur über http://localhost:5050 auf dem Server
+# selbst. Von deinem Laptop aus geht das sicher über einen SSH-Tunnel:
+#   ssh -L 5050:localhost:5050 benutzer@server     und dann am Laptop http://localhost:5050 öffnen.
+
+[Unit]
+Description=Project FreeJarvis
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=%h/FreeJarvis
+ExecStart=/usr/bin/env python3 -m jarvis --kein-browser
+Restart=on-failure
+RestartSec=5
+# Schutz: kein Zugriff auf fremde Benutzer, keine neuen Rechte
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=%h/FreeJarvis/daten
+
+[Install]
+WantedBy=default.target

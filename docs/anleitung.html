@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Project FreeJarvis 3 – Anleitung</title>
+<style>
+  @page { size: A4; margin: 18mm 17mm 20mm; }
+  :root { --akzent: #0b8fb3; --text: #1b2430; --leise: #5b6775; --flaeche: #eef6f9; --rand: #cfe3ea; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: var(--text); font-size: 10.5pt; line-height: 1.5; margin: 0; }
+  h1 { font-size: 26pt; margin: 0 0 4mm; letter-spacing: .02em; }
+  h2 { font-size: 15pt; color: var(--akzent); margin: 9mm 0 3mm; padding-bottom: 1.5mm; border-bottom: 1.5pt solid var(--rand); page-break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 5mm 0 1.5mm; page-break-after: avoid; }
+  p, li { margin: 0 0 2mm; }
+  ul, ol { padding-left: 6mm; margin: 0 0 3mm; }
+  code { font-family: Consolas, monospace; font-size: 9.5pt; background: var(--flaeche); padding: 0 1.2mm; border-radius: 2px; }
+  pre { font-family: Consolas, monospace; font-size: 9.5pt; background: var(--flaeche); padding: 3mm; border-radius: 3px; white-space: pre-wrap; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 9.8pt; page-break-inside: avoid; }
+  th, td { border: .6pt solid var(--rand); padding: 1.6mm 2.2mm; text-align: left; vertical-align: top; }
+  th { background: var(--flaeche); }
+  .tipp, .achtung { border-left: 3pt solid var(--akzent); background: var(--flaeche); padding: 2.5mm 3.5mm; margin: 3mm 0; page-break-inside: avoid; }
+  .achtung { border-left-color: #c77700; background: #fff5e6; }
+  .titel { height: 245mm; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; page-break-after: always; }
+  .titel img { width: 34mm; height: 34mm; margin-bottom: 8mm; }
+  .titel .unter { font-size: 14pt; color: var(--leise); margin-bottom: 14mm; }
+  .titel .klein { font-size: 9.5pt; color: var(--leise); }
+  .inhalt { page-break-after: always; }
+  .inhalt ol { font-size: 11pt; line-height: 1.9; }
+  .neue-seite { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<section class="titel">
+  <img src="../web/symbole/jarvis-512.png" alt="">
+  <h1>Project FreeJarvis 3</h1>
+  <div class="unter">Dein persönlicher KI-Assistent – auf deinem eigenen PC.<br>Anleitung für Version 3.0</div>
+  <div class="klein">Stand November 2026 · Diese Anleitung liegt auch im Ordner <code>docs/</code> des Programms.</div>
+</section>
+
+<section class="inhalt">
+  <h2>Inhalt</h2>
+  <ol>
+    <li>Was ist Project FreeJarvis?</li>
+    <li>Installieren und starten</li>
+    <li>Eine KI auswählen</li>
+    <li>Die Zentrale</li>
+    <li>Sprechen und Zuhören</li>
+    <li>Gedächtnis und Persönlichkeit</li>
+    <li>Bots, Missionen und das Workflow-Studio</li>
+    <li>Gehirn und Weltkarte</li>
+    <li>PC-Steuerung und Home Assistant</li>
+    <li>Jarvis auf dem Handy</li>
+    <li>Datenschutz und Sicherheit</li>
+    <li>Von FreeJarvis 2.1 umziehen</li>
+    <li>Sichern und aktualisieren</li>
+    <li>Hilfe bei Problemen</li>
+  </ol>
+</section>
+
+<h2>1. Was ist Project FreeJarvis?</h2>
+<p>Project FreeJarvis ist ein KI-Assistent, der auf deinem eigenen Rechner läuft. Du kannst mit ihm schreiben oder sprechen. Er
+  merkt sich, was du ihm sagst, schaltet dein Smart Home, arbeitet Aufgaben in mehreren Schritten ab und zeigt Wetter,
+  Nachrichten und dein „Gehirn“ als lebendiges Netz.</p>
+<p>Die KI dahinter wählst du selbst:</p>
+<ul>
+  <li><b>Lokal mit Ollama:</b> kostenlos, deine Daten verlassen den PC nicht.</li>
+  <li><b>In der Cloud mit Claude oder einem OpenAI-kompatiblen Dienst:</b> sehr schlau, kostet je nach Nutzung.</li>
+</ul>
+<div class="tipp"><b>Grundsatz:</b> Alles Persönliche liegt im Ordner <code>daten/</code> auf deinem PC: Einstellungen,
+  Gedächtnis, Schlüssel, Gespräche. Es gibt kein Konto und keine Cloud von Project FreeJarvis.</div>
+
+<h2>2. Installieren und starten</h2>
+<ol>
+  <li><b>Python installieren</b> (Version 3.8 oder neuer) von <code>python.org</code>. Unter Windows beim Installieren
+    den Haken bei <b>„Add python.exe to PATH“</b> setzen.</li>
+  <li>Das Paket <code>FreeJarvis-3.0.0.zip</code> entpacken, z. B. nach <code>Dokumente\FreeJarvis</code>.</li>
+  <li><b>Windows:</b> <code>start.bat</code> doppelklicken. <b>Mac/Linux:</b> im Terminal <code>sh start.sh</code>.</li>
+  <li>Der Browser öffnet <code>http://localhost:5050</code>. Das schwarze Fenster muss offen bleiben, solange du
+    Jarvis nutzt.</li>
+</ol>
+<p>Sonst ist nichts zu installieren. Project FreeJarvis braucht nur Python.</p>
+<div class="tipp"><b>Prüfen, ob das Paket echt ist:</b> Neben dem Paket liegt die Datei
+  <code>FreeJarvis-3.0.0.zip.sha256</code>. In PowerShell: <code>Get-FileHash FreeJarvis-3.0.0.zip</code> – der Wert
+  muss übereinstimmen.</div>
+
+<h2>3. Eine KI auswählen</h2>
+<h3>Lokal und kostenlos: Ollama</h3>
+<ol>
+  <li>Ollama von <code>ollama.com</code> installieren.</li>
+  <li>In Jarvis: <b>Einstellungen → Tempo &amp; Hardware</b>. Jarvis zeigt dort, welches Modell zu deinem PC passt.</li>
+  <li>Das Modell laden, im Terminal z. B. <code>ollama pull qwen2.5:7b</code>.</li>
+  <li>Oben in der Zentrale das Modell auswählen.</li>
+</ol>
+<table>
+  <tr><th>Speicher (Grafikkarte, sonst Arbeitsspeicher)</th><th>Empfehlung</th></tr>
+  <tr><td>ab 20 GB</td><td>qwen2.5:32b oder gemma3:27b – sehr gute Antworten</td></tr>
+  <tr><td>ab 10 GB</td><td>qwen2.5:14b oder gemma3:12b – gut, Werkzeuge zuverlässig</td></tr>
+  <tr><td>ab 6 GB</td><td>qwen2.5:7b oder llama3.1:8b – flott</td></tr>
+  <tr><td>ab 3 GB</td><td>llama3.2:3b – schnell, bei Werkzeugen manchmal ungenau</td></tr>
+</table>
+<div class="achtung"><b>Grafikkarte prüfen:</b> Meldet „Tempo &amp; Hardware“, dass das Modell auf dem Prozessor läuft,
+  obwohl eine Grafikkarte da ist, installiere den aktuellen Grafiktreiber und starte Ollama neu. Das kann Jarvis um ein
+  Vielfaches schneller machen.</div>
+<h3>Cloud: ChatGPT, Gemini oder Claude</h3>
+<p><b>Einstellungen → KI &amp; Modelle:</b> Anbieter wählen (ChatGPT, Gemini, Claude) und den passenden Schlüssel
+  eintragen: ChatGPT von platform.openai.com, Gemini von aistudio.google.com, Claude von console.anthropic.com. Schlüssel bleiben auf deinem PC
+  (Datei <code>daten/schluessel.json</code>) und werden in der Oberfläche nur maskiert angezeigt.</p>
+<p>Unter <b>Kosten</b> kannst du ein Monatslimit in Euro setzen. Ist es erreicht, fragt Jarvis die Cloud nicht mehr.
+  Die Anbieter rechnen in US-Dollar ab; Jarvis rechnet mit einem einstellbaren Kurs in Euro um.</p>
+
+<h2 class="neue-seite">4. Die Zentrale</h2>
+<p>Die Zentrale ist die Hauptseite. In der Mitte zeigt der leuchtende Kern, was Jarvis tut: Er ruht, hört zu, denkt
+  oder spricht. Links stehen die Widgets (Zeit, Wetter, System, Kosten, Gedächtnis), rechts der Chat.</p>
+<ul>
+  <li><b>Oben:</b> das gewählte Modell und das Abzeichen <b>LOKAL/CLOUD</b>. Daran siehst du jederzeit, wohin deine
+    Nachricht geht.</li>
+  <li><b>Links:</b> die Navigation zu Gesprächen, Gehirn, Studio, Welt und Einstellungen.</li>
+  <li><b>Aussehen:</b> Unter Einstellungen → Aussehen wählst du die Grundfarbe, hell oder dunkel, und eine von 32
+    Oberflächen mit Vorschaubild (Kern, Gehirn, Plasma, Orbis, Filament, Torus, Hexa, Genom, Galaxie, Avatar, Kosmos 3D …). Jede übernimmt auf Wunsch deine
+    Grundfarbe und reagiert auf die Maus: Teilchen weichen aus, ein Klick auf den Hintergrund schickt eine Welle.</li>
+  <li><b>Bots:</b> Deine aktiven Bots kreisen um die Mitte. Maus darauf zeigt, was ein Bot tut; Klick öffnet eine Karte
+    mit „Bearbeiten“; Ziehen legt ihn auf eine andere Bahn.</li>
+</ul>
+
+<h2>5. Sprechen und Zuhören</h2>
+<ul>
+  <li><b>Mikrofon:</b> Mit der Mikrofon-Taste sprichst du. Unter <b>Einstellungen → Stimme &amp; Mikrofon</b> legst du fest, ob
+    Jarvis nach jeder Antwort wieder zuhört oder nur auf ein <b>Weckwort</b> („Jarvis“) reagiert.</li>
+  <li><b>Stimme:</b> Jarvis beginnt nach dem ersten Satz zu sprechen, nicht erst nach der ganzen Antwort. Zur Wahl
+    stehen drei Stimmen:
+    <ul>
+      <li><b>Browser:</b> sofort da.</li>
+      <li><b>Piper:</b> lokal und in guter Qualität. Es ist ein Zusatzprogramm von <code>github.com/rhasspy/piper</code>;
+        Pfad und Stimme trägst du in den Einstellungen ein.</li>
+      <li><b>ElevenLabs:</b> Cloud.</li>
+    </ul></li>
+</ul>
+<div class="tipp">Die Spracheingabe in Chrome und Edge läuft über Server des Browsers. Wer das nicht möchte, schaltet
+  „Strikt lokal“ ein: Dann ist das Mikrofon gesperrt und Jarvis liest nur mit lokalen Stimmen vor.</div>
+
+<h2>6. Gedächtnis und Persönlichkeit</h2>
+<ul>
+  <li><b>„Merk dir: …“</b> speichert eine Notiz. <b>„Vergiss …“</b> löscht sie. Alle Notizen siehst und bearbeitest du
+    unter <b>Einstellungen → Notizen verwalten</b>.</li>
+  <li>Jarvis kann auch selbst lernen. Standard ist „Vorschlag“: Er fragt, bevor er sich etwas merkt.</li>
+  <li><b>Persönlichkeit:</b> Unter Einstellungen → Persönlichkeit legst du Charakter und Regeln fest. Mehrere Profile
+    sind möglich, im Chat wechselst du mit „Persönlichkeit: Name“.</li>
+</ul>
+
+<h2>7. Bots, Missionen und das Workflow-Studio</h2>
+<ul>
+  <li><b>Bots</b> sind Spezialisten mit eigener Aufgabe und auf Wunsch eigener KI. Du sprichst sie mit
+    <code>@Name</code> an, oder Jarvis gibt ihnen Aufgaben ab. Arten:
+    <ul>
+      <li><b>Text</b> (Standard), <b>Bild</b> (erzeugt Bilder), <b>Code</b> (schreibt und erklärt Code, führt nichts aus)</li>
+      <li><b>Sprache:</b> antwortet immer in einer festen Sprache und liest mit passender Stimme vor (Dolmetscher)</li>
+      <li><b>Sehen:</b> schaut nach deiner Freigabe durch Kamera oder auf den Bildschirm</li>
+      <li><b>Suche:</b> sucht vor jeder Antwort im Web und nennt Quellen</li>
+    </ul>
+    Vorlagen im Bot-Editor machen den Einstieg leicht; die Form wählst du als Bild mit lebender Vorschau.</li>
+  <li><b>Missionen</b> sind größere Aufträge, die Jarvis selbstständig in mehreren Schritten erledigt (Fachleute sagen
+    KI-Agent): Er plant, nutzt Werkzeuge, prüft sein Ergebnis und arbeitet in einem eigenen Arbeitsordner. Du siehst
+    jeden Schritt und kannst jederzeit stoppen. Beispiel: „Mission: Vergleiche drei E-Bikes unter 2.000 Euro und schreib
+    mir eine Tabelle in eine Datei.“</li>
+  <li><b>Workflow-Studio:</b> Hier klickst du Abläufe aus Bausteinen zusammen: Jarvis-Auftrag, Bot, Werkzeug,
+    Bedingung. Speichern, starten oder per Zeitplan laufen lassen. Die Knoten leuchten, während sie arbeiten.</li>
+</ul>
+
+<h2>8. Gehirn und Weltkarte</h2>
+<ul>
+  <li><b>Gehirn:</b> Notizen, Themen, Bots und Missionen als bewegliches Netz. Zum Anklicken, Suchen und Bearbeiten.</li>
+  <li><b>Weltkarte:</b> Erdbeben, Brände und Flugzeuge auf einer Karte, dazu Nachrichten und Videos. Die Karte lädt
+    Kacheln von OpenStreetMap; bei „Strikt lokal“ bleibt sie aus.</li>
+</ul>
+
+<h2 class="neue-seite">9. PC-Steuerung und Home Assistant</h2>
+<h3>PC-Steuerung</h3>
+<p>Unter <b>Einstellungen → PC-Steuerung</b> gibst du Ordner und Programme frei. Jarvis kann darin Dateien ansehen,
+  Textdateien lesen und schreiben, Dateien öffnen und Programme starten.</p>
+<ul>
+  <li>Jarvis löscht nichts und führt keine Befehle aus.</li>
+  <li>Bei Änderungen fragt er per Klick nach (Freigabe-Karte im Chat).</li>
+  <li>Nach Inhalten aus dem Internet oder aus Dateien braucht <b>jede</b> PC-Aktion einen Klick, auch wenn das
+    Nachfragen sonst aus ist. So kann eine präparierte Webseite nichts unbemerkt auslösen.</li>
+</ul>
+<h3>Home Assistant</h3>
+<p>Adresse und Zugriffstoken eintragen, dann: „Licht im Wohnzimmer an“. Skripte startet Jarvis nur auf deinen eigenen
+  Satz oder über eine Routine.</p>
+
+<h2>10. Jarvis auf dem Handy</h2>
+<ol>
+  <li><b>Einstellungen → Netz:</b> Erreichbarkeit <b>auch Heimnetz (Handy)</b>, speichern, Jarvis neu starten.</li>
+  <li><b>Einstellungen → Geräte (Handy):</b> Name und Rechte wählen, <b>Code erzeugen</b>.</li>
+  <li>Mit dem Handy (im selben WLAN) den QR-Code scannen oder die Adresse öffnen und den Code eintippen. Der Browser
+    warnt einmal wegen des eigenen Zertifikats; „Erweitert → Fortfahren“.</li>
+  <li><b>Wichtig:</b> Danach auf der Kopplungsseite das Zertifikat herunterladen und installieren. Ohne Zertifikat
+    kann der Browser die Kopplung beim Schließen vergessen. Mit Zertifikat bleibt das Gerät gekoppelt, und du kannst
+    Jarvis mit „Zum Startbildschirm hinzufügen“ als App installieren.</li>
+</ol>
+<p>Rechte gibt es drei: PC-Steuerung, Home Assistant und Einstellungen ändern. Alle sind standardmäßig aus.
+  „Einstellungen ändern“ ist fast Vollzugriff, gib es nur deinem eigenen Gerät. Für unterwegs: Tailscale statt
+  Portfreigabe. Ausführlich in <code>docs/HANDY.md</code>.</p>
+
+<h2>11. Datenschutz und Sicherheit</h2>
+<p>Unter <b>Einstellungen → Datenschutz</b> zeigt eine Grafik auf einen Blick, was deinen PC verlässt und was lokal
+  bleibt: links grün „Bleibt auf deinem PC“, rechts orange „Verlässt den PC“. Sie passt sich sofort an, wenn du etwas
+  umstellst. Mit „Strikt lokal“ bleibt alles auf deinem PC.</p>
+<table>
+  <tr><th>Schalter</th><th>Was er tut</th></tr>
+  <tr><td>Strikt lokal</td><td>Nichts geht ins Internet. Nur lokale KI, lokale Stimmen, keine Karte, kein Mikrofon über
+    den Browser.</td></tr>
+  <tr><td>Privat-Weiche</td><td>Nachrichten mit privaten Daten (Gesundheit, Konten, Passwörter, eigene Stichwörter) gehen
+    an die lokale KI statt in die Cloud.</td></tr>
+  <tr><td>Gedächtnis an Cloud</td><td>Standard aus: Die Cloud bekommt deine Notizen nicht.</td></tr>
+  <tr><td>Kostenlimit</td><td>Obergrenze pro Monat für Cloud-KI.</td></tr>
+</table>
+<p>Jarvis nimmt nur Anfragen von deinem eigenen PC an. Im Heimnetz-Modus zusätzlich von gekoppelten Geräten, nie aus dem
+  Internet. Fremde Webseiten können ihn nicht steuern. Einzelheiten, Tests und Restrisiken stehen in
+  <code>docs/SICHERHEIT.md</code> und im Prüfbericht <code>docs/PRUEFBERICHT.md</code>.</p>
+
+<h2>12. Von FreeJarvis 2.1 umziehen</h2>
+<p>Einstellungen, Schlüssel, Routinen, Bots und das Gedächtnis aus 2.1 übernimmst du mit einem Befehl. Im Ordner von
+  Project FreeJarvis 3 ein Terminal öffnen:</p>
+<pre>python -m jarvis --uebernehmen "C:\Pfad\zu\FreeJarvis_2.1"</pre>
+<p>Jarvis zeigt danach, was übernommen wurde und was nicht. Werte, die es in 3.0 nicht mehr gibt, werden einzeln
+  genannt. Der 2.1-Ordner bleibt unverändert. Gesprächsverläufe lagen in 2.1 im Browser und lassen sich nicht übernehmen.</p>
+
+<h2>13. Updates, Plugins und Sichern</h2>
+<p><b>Einstellungen → Updates &amp; Plugins:</b></p>
+<ul>
+  <li><b>Update:</b> Paket <code>FreeJarvis-x.y.z.zip</code> wählen (nicht entpacken). Jarvis prüft jede Datei, zeigt
+    die Prüfsumme zum Vergleichen, sichert den alten Stand in <code>sicherung/</code> und ersetzt nur das Programm.
+    Danach „Jetzt neu starten“. Deine Daten und Plugins bleiben.</li>
+  <li><b>Plugin:</b> .zip wählen oder den Plugin-Ordner nach <code>plugins/</code> kopieren. Neue Plugins sind aus.
+    Prüfe, woher es kommt, dann „Einschalten“ und neu starten. Ein Plugin ist ein Programm: nur aus vertrauenswürdiger
+    Quelle. Ändert sich eine Datei eines Plugins nachträglich, schaltet Jarvis es zur Sicherheit wieder aus.</li>
+</ul>
+<ul>
+  <li><b>Sichern:</b> den Ordner <code>daten/</code> kopieren. Darin ist alles Persönliche. Nie weitergeben.</li>
+  <li><b>Aktualisieren:</b> die neue Version in einen neuen Ordner entpacken und <code>daten/</code> aus dem alten
+    Ordner hineinkopieren.</li>
+  <li><b>Dauerbetrieb:</b> Windows-Autostart mit <code>dienst\windows-autostart.ps1</code> (Rechtsklick → Mit
+    PowerShell ausführen). Linux: <code>dienst/freejarvis.service</code> oder Docker.</li>
+</ul>
+
+<h2 class="neue-seite">14. Hilfe bei Problemen</h2>
+<table>
+  <tr><th>Problem</th><th>Lösung</th></tr>
+  <tr><td>„Python wurde nicht gefunden“</td><td>Python neu installieren, Haken bei „Add python.exe to PATH“ setzen.</td></tr>
+  <tr><td>„Kein Ollama-Modell gefunden“</td><td>Läuft Ollama? Modell laden: <code>ollama pull qwen2.5:7b</code>.</td></tr>
+  <tr><td>Antworten sind langsam</td><td>Einstellungen → Tempo &amp; Hardware öffnen. Läuft das Modell auf dem Prozessor?
+    Kleineres Modell wählen oder Grafiktreiber aktualisieren.</td></tr>
+  <tr><td>„Kein freier Port“</td><td>Jarvis läuft schon (anderes schwarzes Fenster) oder ein anderes Programm nutzt den
+    Port. Mit <code>start.bat --port 5060</code> ausweichen.</td></tr>
+  <tr><td>Mikrofon geht nicht</td><td>Chrome oder Edge nutzen und das Mikrofon im Browser erlauben. Am Handy die
+    <code>https://</code>-Adresse öffnen.</td></tr>
+  <tr><td>Handy: „Unbekannte Adresse“</td><td>Der PC hat eine neue Adresse bekommen. Jarvis neu starten und neu koppeln.</td></tr>
+  <tr><td>Etwas ist schiefgegangen</td><td>In <code>daten/fehler.log</code> steht der Grund, ohne Schlüssel und
+    Passwörter (die werden geschwärzt).</td></tr>
+</table>
+<p class="tipp">Fehler gefunden oder eine Idee? In der Community melden. Bitte nie <code>daten/</code>, Schlüssel oder
+  <code>schluessel.json</code> mitschicken. <code>einstellungen.json</code> und <code>fehler.log</code> darfst du zeigen.</p>
+
+<p class="leise" style="margin-top:10mm">Project FreeJarvis · © Max Kröner · PolyForm Noncommercial 1.0.0 · Nutzen, anpassen und ändern erlaubt, Verkauf und kommerzielle Nutzung nicht.</p>
+</body>
+</html>

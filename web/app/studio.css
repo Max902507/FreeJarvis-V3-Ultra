@@ -1,0 +1,33 @@
+/* Project FreeJarvis · © Max Kröner · Lizenz: PolyForm Noncommercial 1.0.0 (siehe LICENSE) */
+#flaeche { background-color: var(--grund); background-image: radial-gradient(var(--rand) 1px, transparent 1px); background-size: 24px 24px; cursor: grab; }
+.palette button { text-align: left; background: var(--flaeche); border: 1px solid var(--rand); color: var(--text); padding: 9px 12px; border-radius: 10px; font: inherit; cursor: pointer; }
+.palette button:hover { border-color: var(--akzent-mittel); background: var(--akzent-weich); }
+.protokoll { font-size: 12px; display: flex; flex-direction: column; gap: 4px; }
+.protokoll .fehler { color: var(--gefahr); }
+.protokoll .karte-frei { border: 1px solid var(--warn); border-radius: 8px; padding: 6px; }
+.protokoll pre { white-space: pre-wrap; max-height: 160px; overflow: auto; font: 11px var(--mono); margin: 4px 0; }
+.knoten rect { fill: var(--grund-2); stroke: var(--rand-stark); stroke-width: 1.5; rx: 12; }
+.knoten.gewaehlt rect { stroke: var(--akzent); stroke-width: 2.5; }
+.knoten.laeuft rect { stroke: var(--akzent); stroke-width: 3; filter: drop-shadow(0 0 10px var(--akzent)); }
+.knoten.fertig rect { stroke: var(--gut); stroke-width: 2.5; }
+.knoten.fehler rect { stroke: var(--gefahr); stroke-width: 2.5; }
+.knoten text { fill: var(--text); font: 13px var(--schrift); pointer-events: none; }
+.knoten text.art { fill: var(--leise); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+.knoten .port { fill: var(--akzent); stroke: var(--grund); stroke-width: 2; cursor: crosshair; }
+.knoten .port.nein { fill: var(--gefahr); }
+.knoten .port.ja { fill: var(--gut); }
+.knoten .eingang { fill: var(--leise); }
+.knoten { cursor: move; }
+.kante { fill: none; stroke: var(--akzent-mittel); stroke-width: 2.5; cursor: pointer; }
+.kante.ja { stroke: color-mix(in srgb, var(--gut) 70%, transparent); }
+.kante.nein { stroke: color-mix(in srgb, var(--gefahr) 70%, transparent); }
+.kante.gewaehlt { stroke: var(--akzent); stroke-width: 4; }
+.kante.vorschau { stroke-dasharray: 6 6; pointer-events: none; }
+.kanten text { fill: var(--leise); font-size: 11px; }
+#eigenschaften .feld { margin: 8px 0; }
+
+/* Symbole in Knoten und Palette */
+.knoten-ic { color: var(--akzent-glanz); opacity: .9; }
+.palette button { display: flex; align-items: center; gap: 8px; }
+.palette button .ic { color: var(--akzent-glanz); }
+h2.mit-ic { display: flex; gap: 8px; align-items: center; }

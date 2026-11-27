@@ -1,0 +1,727 @@
+<!doctype html>
+<!-- Project FreeJarvis · © Max Kröner · Lizenz: PolyForm Noncommercial 1.0.0 (siehe LICENSE) -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Project FreeJarvis 3 – Handbuch</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm; }
+  :root { --akzent: #0aa6c9; --akzent-dunkel: #06708a; --text: #16222d; --leise: #5a6b7a; --linie: #d8e3ea; --flaeche: #f3f8fb; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; color: var(--text); font-size: 10.4pt; line-height: 1.55; margin: 0; }
+  h1 { font-size: 22pt; margin: 0 0 3mm; letter-spacing: .01em; }
+  h2 { font-size: 16pt; color: var(--akzent-dunkel); margin: 0 0 3mm; padding-bottom: 2mm; border-bottom: 2px solid var(--akzent); }
+  h3 { font-size: 12pt; margin: 6mm 0 2mm; }
+  h4 { font-size: 10.6pt; margin: 4mm 0 1mm; }
+  p { margin: 0 0 2.6mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin: .7mm 0; }
+  code, .cmd { font-family: "Cascadia Code", Consolas, monospace; font-size: 9.3pt; background: #eaf4f8; border-radius: 3px; padding: .2mm 1.2mm; }
+  .kapitel { page-break-before: always; }
+  .seitenkopf { font-size: 8.5pt; color: var(--leise); letter-spacing: .14em; text-transform: uppercase; margin-bottom: 1mm; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 9.6pt; }
+  th { text-align: left; background: var(--flaeche); color: var(--akzent-dunkel); font-weight: 600; }
+  th, td { padding: 1.6mm 2.2mm; border-bottom: 1px solid var(--linie); vertical-align: top; }
+  figure { margin: 3mm 0 5mm; page-break-inside: avoid; }
+  figure img { max-width: 100%; max-height: 92mm; width: auto; margin: 0 auto; border-radius: 6px; border: 1px solid #c9d6de; display: block; }
+  figcaption { text-align: center; }
+  figcaption { font-size: 8.8pt; color: var(--leise); margin-top: 1.4mm; }
+  .tipp, .achtung, .info { border-radius: 6px; padding: 2.6mm 3.4mm; margin: 3mm 0 4mm; page-break-inside: avoid; }
+  .tipp { background: #e9f8f1; border-left: 4px solid #1fa36b; }
+  .achtung { background: #fff6e6; border-left: 4px solid #e39a17; }
+  .info { background: #eaf6fb; border-left: 4px solid var(--akzent); }
+  .tipp b:first-child, .achtung b:first-child, .info b:first-child { display: block; margin-bottom: .6mm; }
+  .chat { background: #0d1620; border-radius: 8px; padding: 3mm 3.4mm; margin: 2.5mm 0 4mm; page-break-inside: avoid; color: #e3eef6; font-size: 9.5pt; }
+  .chat .du, .chat .jarvis, .chat .karte, .chat .hinweis { margin: 1.4mm 0; padding: 1.8mm 2.6mm; border-radius: 7px; max-width: 86%; }
+  .chat .du { background: #164e63; margin-left: auto; text-align: right; }
+  .chat .jarvis { background: #1b2733; }
+  .chat .hinweis { color: #8fa7b7; font-size: 8.8pt; max-width: 100%; text-align: center; background: none; padding: .5mm; }
+  .chat .karte { background: #102a35; border: 1px solid #1f6f86; max-width: 100%; }
+  .chat .karte .schritt { color: #b9d8e5; font-size: 9pt; }
+  .chat .karte .wz { color: #6fe0ff; font-size: 9pt; }
+  .chat .karte .ok { color: #6ff0b0; font-size: 9pt; }
+  .zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .schrittliste { counter-reset: s; list-style: none; padding-left: 0; }
+  .schrittliste > li { counter-increment: s; position: relative; padding-left: 9mm; margin: 2mm 0; }
+  .schrittliste > li::before { content: counter(s); position: absolute; left: 0; top: .2mm; width: 6mm; height: 6mm; border-radius: 50%; background: var(--akzent); color: #fff; font-weight: 700; font-size: 9pt; text-align: center; line-height: 6mm; }
+  .stichwort { display: inline-block; background: var(--flaeche); border: 1px solid var(--linie); border-radius: 999px; padding: .2mm 2.2mm; font-size: 8.8pt; margin: .5mm .5mm .5mm 0; }
+  /* Titelseite */
+  .titel { height: 262mm; display: flex; flex-direction: column; justify-content: space-between; background: radial-gradient(120mm 120mm at 70% 30%, #0d5c74 0, #072534 45%, #030b12 100%); color: #e6f7ff; border-radius: 4mm; padding: 22mm 18mm; margin: -2mm 0 0; }
+  .titel .ring { width: 34mm; height: 34mm; border-radius: 50%; border: 2.4mm solid #46d6ff; box-shadow: 0 0 14mm #46d6ff, inset 0 0 8mm #46d6ff; margin-bottom: 14mm; }
+  .titel h1 { font-size: 38pt; letter-spacing: .08em; line-height: 1.05; }
+  .titel .unter { font-size: 15pt; color: #9fe6ff; margin-top: 4mm; }
+  .titel .fuss { font-size: 9.5pt; color: #8cb5c7; line-height: 1.7; }
+  .titel img { width: 100%; border-radius: 3mm; border: 1px solid #1d5d72; margin-top: 10mm; }
+  .inhalt ol { columns: 2; column-gap: 10mm; padding-left: 5mm; font-size: 10.4pt; }
+  .inhalt li { break-inside: avoid; }
+  .klein { font-size: 9pt; color: var(--leise); }
+</style>
+</head>
+<body>
+
+<!-- ============================================================ Titelseite -->
+<section class="titel">
+  <div>
+    <div class="ring"></div>
+    <h1>PROJECT<br>FREEJARVIS 3</h1>
+    <div class="unter">Handbuch · Alle Funktionen mit Beispielen</div>
+    <img src="bilder/zentrale.jpg" alt="Die Zentrale von Project FreeJarvis">
+  </div>
+  <div class="fuss">Version 3.0.0 · Stand November 2026<br>© Max Kröner (irgendwasmitIT) · PolyForm Noncommercial 1.0.0<br>
+    Dein persönlicher KI-Assistent, der auf deinem eigenen PC läuft.</div>
+</section>
+
+<!-- ============================================================ Inhalt -->
+<section class="kapitel inhalt">
+  <h2>Inhalt</h2>
+  <ol>
+    <li>Was ist Project FreeJarvis?</li>
+    <li>Installieren und starten</li>
+    <li>Die Zentrale</li>
+    <li>Eine KI einrichten</li>
+    <li>Sprechen und Zuhören</li>
+    <li>Befehle, Routinen und Links</li>
+    <li>Gedächtnis und Persönlichkeit</li>
+    <li>Agenten verstehen: der Überblick</li>
+    <li>Bots: dein KI-Team</li>
+    <li>Missionen: Jarvis arbeitet selbstständig</li>
+    <li>Fähigkeiten: gute Missionen wiederverwenden</li>
+    <li>Das Workflow-Studio</li>
+    <li>Zeitpläne: automatisch zur richtigen Zeit</li>
+    <li>Gehirn und Weltkarte</li>
+    <li>Kamera, Bildschirm, Gesicht und Gesten</li>
+    <li>PC-Steuerung und Home Assistant</li>
+    <li>Mail und Twitch</li>
+    <li>Jarvis auf dem Handy</li>
+    <li>Aussehen</li>
+    <li>Datenschutz und Sicherheit</li>
+    <li>Updates und Plugins</li>
+    <li>Hilfe bei Problemen</li>
+    <li>Spickzettel: alle Befehle</li>
+  </ol>
+  <div class="info"><b>So liest du dieses Handbuch</b>Kapitel 1 bis 7 erklären die Grundlagen. Kapitel 8 bis 13 zeigen das
+    Herzstück: Bots, Missionen, Fähigkeiten, Studio und Zeitpläne, jeweils mit Beispielen zum Nachmachen. Ganz hinten
+    findest du einen Spickzettel mit allen Sätzen, die Jarvis versteht.</div>
+  <p class="klein">Grauer Text in <code>so einem Kasten</code> ist etwas, das du eintippst oder sagst. Pfeile wie
+    <b>Einstellungen → Bots</b> zeigen, wo du klickst. In den Einstellungen kannst du jeden Bereich auch direkt öffnen,
+    z. B. <code>http://localhost:5050/einstellungen.html#bots</code>.</p>
+</section>
+
+<!-- ============================================================ 1 -->
+<section class="kapitel">
+  <div class="seitenkopf">Kapitel 1</div>
+  <h2>Was ist Project FreeJarvis?</h2>
+  <p><b>Project FreeJarvis</b> ist ein KI-Assistent, der auf deinem eigenen PC läuft. Du schreibst oder sprichst mit ihm,
+    er antwortet, erinnert sich an dich, erledigt Aufgaben, steuert dein Smart Home und arbeitet mit einem Team aus Bots.
+    Bedient wird alles im Browser, aber nichts liegt in einer fremden Cloud: Deine Daten bleiben im Ordner
+    <code>daten/</code> auf deinem PC.</p>
+  <h3>Was Jarvis kann (Auswahl)</h3>
+  <table>
+    <tr><th>Bereich</th><th>Was du damit machst</th></tr>
+    <tr><td>Chat und Stimme</td><td>Fragen stellen, mit Weckwort „Jarvis“ sprechen, Antworten vorlesen lassen</td></tr>
+    <tr><td>KI nach Wahl</td><td>Ollama (kostenlos, lokal), ChatGPT, Gemini oder Claude</td></tr>
+    <tr><td>Gedächtnis</td><td>„Merk dir …“ – Jarvis kennt deine Vorlieben und Projekte</td></tr>
+    <tr><td>Bots</td><td>Spezialisten für Recherche, Code, Texte, Übersetzung, Bilder, Kamera</td></tr>
+    <tr><td>Missionen</td><td>Jarvis erledigt größere Aufgaben selbstständig in mehreren Schritten</td></tr>
+    <tr><td>Studio und Zeitpläne</td><td>Abläufe zusammenklicken und automatisch laufen lassen</td></tr>
+    <tr><td>Welt</td><td>Weltkarte mit Live-Daten, Nachrichten, Videos, Websuche</td></tr>
+    <tr><td>Zuhause</td><td>Home Assistant, PC-Steuerung, Handy-App im Heimnetz</td></tr>
+    <tr><td>Sicherheit</td><td>„Strikt lokal“, Privat-Weiche, Kostenlimit in Euro, Freigabe per Klick</td></tr>
+  </table>
+  <div class="tipp"><b>Kostenlos und privat starten</b>Mit Ollama läuft alles kostenlos und komplett auf deinem PC.
+    Cloud-KIs wie ChatGPT, Gemini oder Claude sind schlauer, kosten aber Geld pro Nutzung und brauchen einen Schlüssel
+    (siehe Kapitel 4).</div>
+</section>
+
+<!-- ============================================================ 2 -->
+<section class="kapitel">
+  <div class="seitenkopf">Kapitel 2</div>
+  <h2>Installieren und starten</h2>
+  <h3>Was du brauchst</h3>
+  <ul>
+    <li><b>Python 3.8 oder neuer</b> von python.org. Wichtig unter Windows: beim Installieren den Haken bei
+      „Add python.exe to PATH“ setzen.</li>
+    <li><b>Für die kostenlose lokale KI:</b> Ollama von ollama.com. Danach einmal im Terminal ein Modell laden, z. B.
+      <code>ollama pull llama3.2</code>.</li>
+    <li>Einen aktuellen Browser (Chrome, Edge, Firefox). Die Spracherkennung klappt am besten in Chrome oder Edge.</li>
+  </ul>
+  <h3>Erster Start</h3>
+  <ol class="schrittliste">
+    <li>Die Datei <code>FreeJarvis-3.0.0.zip</code> in einen Ordner deiner Wahl entpacken.</li>
+    <li><b>Windows:</b> doppelt auf <code>start.bat</code> klicken. <b>Mac/Linux:</b> im Terminal <code>sh start.sh</code>.</li>
+    <li>Es öffnet sich ein schwarzes Fenster (das ist Jarvis selbst, bitte offen lassen) und der Browser mit
+      <code>http://localhost:5050</code>.</li>
+    <li>Fertig. Schreib unten rechts <code>Hallo Jarvis</code>.</li>
+  </ol>
+  <div class="achtung"><b>Das schwarze Fenster</b>Schließt du es, ist Jarvis aus. Soll Jarvis immer im Hintergrund
+    laufen, nutze unter Windows <code>dienst/windows-autostart.ps1</code> (Rechtsklick → Mit PowerShell ausführen).
+    Unter Linux gibt es eine Dienst-Datei und Docker (siehe <code>docs/HANDY.md</code> und README).</div>
+  <h3>Von FreeJarvis 2.1 umziehen</h3>
+  <p>Einstellungen, Schlüssel, Bots, Routinen und Gedächtnis übernimmst du mit einem Befehl im Jarvis-Ordner:</p>
+  <p><code>python -m jarvis --uebernehmen "C:\Pfad\zu\FreeJarvis_2.1"</code></p>
+  <p>Der alte Ordner wird dabei nur gelesen. Beträge aus 2.1 (US-Dollar) rechnet Jarvis in Euro um.</p>
+</section>
+
+<!-- ============================================================ 3 -->
+<section class="kapitel">
+  <div class="seitenkopf">Kapitel 3</div>
+  <h2>Die Zentrale</h2>
+  <figure><img src="bilder/zentrale.jpg" alt="Zentrale"><figcaption>Die Zentrale mit dem Kern in der Mitte, Widgets links, Chat rechts und kreisenden Bots.</figcaption></figure>
+  <table>
+    <tr><th>Wo</th><th>Was</th></tr>
+    <tr><td>Oben</td><td>Name des Assistenten, das Abzeichen <b>LOKAL</b> oder <b>CLOUD</b> (wohin deine Nachricht geht), die Auswahl der KI und der Zustand („Bereit“, „Denke nach …“)</td></tr>
+    <tr><td>Leiste links</td><td><b>Chat</b> (ein- und ausblenden), <b>Gespräche</b> (frühere Unterhaltungen), <b>Gehirn</b>, <b>Studio</b>, <b>Welt</b>, ganz unten <b>Einstellungen</b></td></tr>
+    <tr><td>Widgets</td><td>Uhrzeit, Wetter, Systemwerte, Kosten des Monats, letzte Notizen. Auswahl unter Einstellungen → Aussehen</td></tr>
+    <tr><td>Mitte</td><td>Der Kern zeigt, was Jarvis tut: ruhig (bereit), Pegelring (hört zu), schnelle Teilchen (denkt), Spektrum (spricht)</td></tr>
+    <tr><td>Kreisende Bots</td><td>Dein KI-Team. Maus darauf: Infokarte. Klick: „Bearbeiten“. Ziehen: auf eine andere Bahn legen</td></tr>
+    <tr><td>Chat rechts</td><td>Hier schreibst du. Das Mikrofon links neben dem Eingabefeld startet die Spracheingabe</td></tr>
+  </table>
+  <div class="tipp"><b>Mehr Platz für die Animation</b>Ein Klick auf <b>Chat</b> in der Leiste blendet das Chatfenster aus,
+    der Kern rückt in die Mitte. Ein Klick auf den freien Hintergrund schickt eine Welle durch die Oberfläche.</div>
+</section>
+
+<!-- ============================================================ 4 -->
+<section class="kapitel">
+  <div class="seitenkopf">Kapitel 4</div>
+  <h2>Eine KI einrichten</h2>
+  <figure><img src="bilder/ki.jpg" alt="KI-Einstellungen"><figcaption>Einstellungen → KI &amp; Modelle. Unten testest du jede Verbindung mit einem Klick.</figcaption></figure>
+  <table>
+    <tr><th>Anbieter</th><th>Kosten</th><th>Einrichten</th></tr>
+    <tr><td><b>Ollama</b> (lokal)</td><td>kostenlos</td><td>Ollama installieren, <code>ollama pull llama3.2</code>, fertig</td></tr>
+    <tr><td><b>ChatGPT</b></td><td>je Nutzung</td><td>Schlüssel von platform.openai.com eintragen</td></tr>
+    <tr><td><b>Gemini</b></td><td>je Nutzung, teils kostenlos</td><td>Schlüssel von aistudio.google.com eintragen</td></tr>
+    <tr><td><b>Claude</b></td><td>je Nutzung</td><td>Schlüssel von console.anthropic.com eintragen</td></tr>
+  </table>
+  <p>Schlüssel bleiben auf deinem PC (<code>daten/schluessel.json</code>) und werden in der Oberfläche nur maskiert gezeigt.
+    Die KI wechselst du jederzeit oben in der Zentrale über das Auswahlfeld.</p>
+  <h3>Tempo &amp; Hardware</h3>
+  <p><b>Einstellungen → Tempo &amp; Hardware</b> erkennt deine Grafikkarte, empfiehlt passende Modelle und misst, wie
+    schnell ein Modell antwortet. Steht dort „läuft auf dem Prozessor“, obwohl eine Grafikkarte vorhanden ist: Grafiktreiber
+    aktualisieren und Ollama neu starten. Das macht Jarvis oft um ein Vielfaches schneller.</p>
+  <h3>Kosten im Griff</h3>
+  <p>Unter <b>Einstellungen → Kosten</b> setzt du ein <b>Monatslimit in Euro</b>. Ist es erreicht, schickt Jarvis nichts
+    mehr in die Cloud. Das Kosten-Widget in der Zentrale zeigt den Verbrauch von heute und diesem Monat.</p>
+</section>
+
+<!-- ============================================================ 5 -->
+<section class="kapitel">
+  <div class="seitenkopf">Kapitel 5</div>
+  <h2>Sprechen und Zuhören</h2>
+  <figure><img src="bilder/stimme.jpg" alt="Stimme"><figcaption>Einstellungen → Stimme &amp; Mikrofon: Stimme wählen, Tempo, Tonhöhe und Lautstärke per Schieberegler.</figcaption></figure>
+  <ul>
+    <li><b>Mikrofon:</b> „nur auf Knopfdruck“, „nach jeder Antwort“ wieder zuhören oder „immer“. Mit <b>Weckwort</b>
+      reagiert Jarvis nur, wenn du „Jarvis“ (bzw. den eingestellten Namen) sagst.</li>
+    <li><b>Stimmen:</b> <b>Browser</b> (sofort da), <b>Piper</b> (lokal, sehr gute Qualität, Zusatzprogramm) oder
+      <b>ElevenLabs</b> (Cloud, eigene Stimmen-ID).</li>
+    <li><b>Satzweise vorlesen:</b> Jarvis beginnt nach dem ersten Satz zu sprechen, nicht erst am Ende.</li>
+    <li><b>Füllsätze:</b> Während Jarvis sucht oder arbeitet, sagt er kurz, was passiert („Ich schaue im Netz nach“). Die
+      Sätze kannst du selbst schreiben. Sie klingen wie die gewählte Stimme, auch mit ElevenLabs.</li>
+  </ul>
+  <div class="achtung"><b>Spracheingabe und Datenschutz</b>Die Spracherkennung von Chrome und Edge läuft über Server von
+    Google bzw. Microsoft. Mit „Strikt lokal“ ist das Mikrofon deshalb gesperrt.</div>
+</section>
+
+<!-- ============================================================ 6 -->
+<section class="kapitel">
+  <div class="seitenkopf">Kapitel 6</div>
+  <h2>Befehle, Routinen und Links</h2>
+  <p>Viele Dinge erledigt Jarvis <b>sofort und ohne KI</b>: Das ist schnell und kostet nichts.</p>
+  <div class="chat">
+    <div class="du">Stell einen Timer auf 10 Minuten</div>
+    <div class="hinweis">Timer · noch 9:59</div>
+    <div class="du">Wie wird das Wetter?</div>
+    <div class="jarvis">In Berlin 4 °C, teils bewölkt.</div>
+    <div class="du">Öffne YouTube</div>
+    <div class="hinweis">YouTube wird geöffnet</div>
+  </div>
+  <h3>Eigene Routinen</h3>
+  <p><b>Einstellungen → Befehle &amp; Links → Eigene Routinen:</b> Ein Satz löst eine Aktion aus. Aktionen: Briefing,
+    Webseite öffnen, Timer, festen Text sagen, Home-Assistant-Gerät schalten, Webhook aufrufen.</p>
+  <table>
+    <tr><th>Satz</th><th>Aktion</th><th>Wert</th></tr>
+    <tr><td><code>guten morgen</code></td><td>briefing</td><td>(leer) – Wetter, Termine, Lage</td></tr>
+    <tr><td><code>pause machen</code></td><td>timer</td><td><code>15</code> (Minuten)</td></tr>
+    <tr><td><code>feierabend</code></td><td>homeassistant</td><td><code>light.turn_off light.buero</code></td></tr>
+  </table>
+  <h3>Eigene Links</h3>
+  <p>Unter <b>Eigene Links</b> trägst du Webseiten mit Namen und Stichwörtern ein. Dann reicht
+    <code>Öffne Kalender</code> oder ein Stichwort.</p>
+</section>
+
+<!-- ============================================================ 7 -->
+<section class="kapitel">
+  <div class="seitenkopf">Kapitel 7</div>
+  <h2>Gedächtnis und Persönlichkeit</h2>
+  <div class="chat">
+    <div class="du">Merk dir: Ich trinke meinen Kaffee schwarz.</div>
+    <div class="hinweis">Gedächtnis: gemerkt</div>
+    <div class="du">Wie trinke ich meinen Kaffee?</div>
+    <div class="jarvis">Schwarz, ohne Zucker und Milch.</div>
+    <div class="du">Vergiss das mit dem Kaffee</div>
+    <div class="hinweis">Gedächtnis: gelöscht</div>
+  </div>
+  <ul>
+    <li><b>Themen:</b> Notizen werden nach Themen sortiert (Vorlieben, Arbeit, Projekte …).</li>
+    <li><b>Selbst lernen:</b> Jarvis kann sich Wichtiges selbst merken. Standard: <b>mit Rückfrage</b> („Soll ich mir das
+      merken?“). Einstellbar unter Einstellungen → Gedächtnis.</li>
+    <li><b>Verwalten:</b> Einstellungen → <b>Notizen verwalten</b> oder in der Gehirn-Ansicht (Kapitel 14).</li>
+    <li><b>Persönlichkeit:</b> Unter Einstellungen → Persönlichkeit beschreibst du Charakter und Regeln. Mehrere
+      <b>Profile</b> sind möglich, z. B. „Sachlich“ und „Streamer“. Wechseln im Chat: <code>Persönlichkeit: Streamer</code>.</li>
+  </ul>
+  <div class="info"><b>Gedächtnis und Cloud</b>Standardmäßig bekommt nur die lokale KI dein Gedächtnis zu sehen. Soll auch
+    eine Cloud-KI es kennen, schalte unter Datenschutz „Gedächtnis auch an Cloud-KI“ ein.</div>
+</section>
+
+<!-- ============================================================ 8 -->
+<section class="kapitel">
+  <div class="seitenkopf">Kapitel 8</div>
+  <h2>Agenten verstehen: der Überblick</h2>
+  <p>Jarvis kann mehr als antworten: Er kann <b>selbstständig arbeiten</b>. Dafür gibt es fünf Werkzeuge, die
+    zusammenspielen. Fachleute sprechen von „KI-Agenten“.</p>
+  <table>
+    <tr><th style="width:22%">Begriff</th><th>Was es ist</th><th style="width:33%">Wann du es nimmst</th></tr>
+    <tr><td><b>Bot</b></td><td>Ein Spezialist mit eigener Aufgabe und auf Wunsch eigener KI (z. B. „Coder“, „Übersetzer“)</td><td>Für wiederkehrende Fachaufgaben: <code>@Coder …</code></td></tr>
+    <tr><td><b>Mission</b></td><td>Ein großer Auftrag, den Jarvis in mehreren Schritten mit Werkzeugen selbst erledigt</td><td>Wenn mehrere Schritte nötig sind: <code>Mission: …</code></td></tr>
+    <tr><td><b>Fähigkeit</b></td><td>Eine gespeicherte, gelungene Mission zum Wiederverwenden</td><td>Für Aufgaben, die du öfter brauchst: <code>Fähigkeit: Wochenbericht</code></td></tr>
+    <tr><td><b>Workflow</b></td><td>Ein fest geplanter Ablauf aus Bausteinen, im Studio zusammengeklickt</td><td>Wenn die Schritte immer gleich sein sollen</td></tr>
+    <tr><td><b>Zeitplan</b></td><td>Startet eine Nachricht, Mission, Fähigkeit oder einen Workflow zu einer Uhrzeit</td><td>Für Automatik: jeden Morgen, jeden Freitag …</td></tr>
+  </table>
+  <h3>Ein Beispiel, wie alles zusammenpasst</h3>
+  <ol class="schrittliste">
+    <li>Du legst einen <b>Bot</b> „Recherche“ an, der im Web sucht.</li>
+    <li>Du startest eine <b>Mission</b>: <code>Mission: Finde die drei wichtigsten KI-Nachrichten der Woche und schreib sie in eine Datei.</code></li>
+    <li>Das Ergebnis gefällt dir, du klickst <b>„Als Fähigkeit speichern“</b> und nennst sie „KI-Wochenrückblick“.</li>
+    <li>Unter <b>Zeitpläne</b> legst du fest: freitags 17:00, Art „Fähigkeit“, Text „KI-Wochenrückblick“.</li>
+    <li>Ab jetzt liegt jeden Freitag automatisch ein neuer Rückblick in deinem Arbeitsordner.</li>
+  </ol>
+  <div class="info"><b>Sicherheit bei Agenten</b>Missionen haben Grenzen (Schritte, Minuten, Euro) und einen Stopp-Knopf.
+    Riskante Aktionen auf deinem PC brauchen immer deinen Klick. Hat Jarvis vorher fremden Text gelesen (Webseiten, Mails,
+    Dateien), braucht <b>jede</b> PC-Aktion einen Klick – so können versteckte Anweisungen auf Webseiten nichts anrichten.</div>
+</section>
+
+<!-- ============================================================ 9 -->
+<section class="kapitel">
+  <div class="seitenkopf">Kapitel 9</div>
+  <h2>Bots: dein KI-Team</h2>
+  <figure><img style="max-height:72mm" src="bilder/bots.jpg" alt="Bot-Editor"><figcaption>Einstellungen → Bots (dein KI-Team): Vorlagen, Art, Form mit lebender Vorschau, Farbe und Größe.</figcaption></figure>
+  <h3>Einen Bot anlegen</h3>
+  <ol class="schrittliste">
+    <li><b>Einstellungen → Bots (dein KI-Team)</b> öffnen.</li>
+    <li>Unter „Neuer Bot aus Vorlage“ eine Vorlage anklicken (z. B. <span class="stichwort">Recherche</span>) oder
+      „Leerer Bot“.</li>
+    <li>Name, Art und Kurzbeschreibung prüfen. Im Feld <b>Auftrag</b> beschreibst du genau, wie der Bot arbeiten soll.</li>
+    <li>Optional: <b>Stichwörter</b> (fällt eines im Satz, übernimmt der Bot automatisch), Form, Farbe, eigene KI.</li>
+    <li><b>Team speichern</b>. Der Bot erscheint sofort und kreist in der Zentrale.</li>
+  </ol>
+  <h3>Die sechs Bot-Arten</h3>
+  <table>
+    <tr><th>Art</th><th>Was er tut</th><th>Beispiel</th></tr>
+    <tr><td><b>Text</b></td><td>schreibt Antworten nach seinem Auftrag</td><td><code>@Texter Schreib einen Instagram-Post zu meinem neuen Video</code></td></tr>
+    <tr><td><b>Bild</b></td><td>erzeugt Bilder (KI des Bots: ChatGPT/OpenAI, Modell z. B. gpt-image-1)</td><td><code>@Grafik Ein Fuchs im Herbstwald, Ölgemälde</code></td></tr>
+    <tr><td><b>Sprache</b></td><td>antwortet immer in einer festen Sprache und spricht mit passender Stimme</td><td><code>@Übersetzer Wo ist der Bahnhof?</code> → „Where is the train station?“</td></tr>
+    <tr><td><b>Sehen</b></td><td>schaut nach deiner Freigabe durch Kamera oder auf den Bildschirm</td><td><code>@Auge Was steht auf dem Zettel?</code></td></tr>
+    <tr><td><b>Suche</b></td><td>sucht vor jeder Antwort im Web (SearXNG) und nennt Quellen</td><td><code>@Recherche Was kostet der neue Raspberry Pi?</code></td></tr>
+    <tr><td><b>Code</b></td><td>schreibt und erklärt Code, führt aber nie etwas aus</td><td><code>@Coder Python-Skript, das Fotos nach Datum sortiert</code></td></tr>
+  </table>
+  <h3>Bots ansprechen</h3>
+  <ul>
+    <li><code>@Name Aufgabe</code> – direkt, z. B. <code>@Coder Erklär mir Rekursion</code></li>
+    <li><code>Name, Aufgabe</code> oder <code>Frag Name …</code> – geht auch</li>
+    <li>Über ein <b>Stichwort</b> des Bots, z. B. „recherchiere …“</li>
+    <li>Jarvis gibt passende Aufgaben selbst ab, wenn „Aufgaben abgeben“ eingeschaltet ist</li>
+  </ul>
+  <div class="tipp"><b>Eigene KI für jeden Bot</b>Unter „KI des Bots“ kann z. B. der Coder Claude nutzen, während Jarvis
+    selbst lokal mit Ollama läuft. Ein lokales Gespräch gibt Jarvis aber nie von sich aus an einen Cloud-Bot ab.</div>
+</section>
+
+<!-- ============================================================ 10 -->
+<section class="kapitel">
+  <div class="seitenkopf">Kapitel 10</div>
+  <h2>Missionen: Jarvis arbeitet selbstständig</h2>
+  <p>Eine Mission ist ein größerer Auftrag. Jarvis <b>plant</b>, benutzt <b>Werkzeuge</b>, prüft das Ergebnis und meldet
+    sich, wenn er fertig ist. Du siehst jeden Schritt live im Chat.</p>
+  <h3>So startest du eine Mission</h3>
+  <p>Schreib im Chat <code>Mission:</code> und dahinter den Auftrag:</p>
+  <div class="chat">
+    <div class="du">Mission: Vergleiche drei E-Bikes unter 2.000 Euro und schreib mir eine Tabelle in eine Datei.</div>
+    <div class="karte">
+      <b>Mission: Vergleiche drei E-Bikes …</b> <span style="float:right;color:#8fa7b7">lokal · llama3.2 · Stopp</span><br>
+      <div class="schritt">1 · Ich suche zuerst aktuelle Modelle im Web.</div>
+      <div class="wz">Werkzeug websuche (E-Bike unter 2000 Euro Test)</div>
+      <div class="ok">✓ 5 Treffer</div>
+      <div class="schritt">2 · Ich schreibe die Tabelle.</div>
+      <div class="wz">Werkzeug arbeit_schreiben (ebikes.md)</div>
+      <div class="ok">✓ Datei angelegt</div>
+      <b style="color:#6ff0b0">Mission erledigt · Dateien in daten/arbeit/2026-11-25_1430_vergleiche-drei-e-bikes: ebikes.md</b><br>
+      <span style="color:#8fa7b7">[ Als Fähigkeit speichern ]</span>
+    </div>
+  </div>
+  <h3>Welche Werkzeuge Jarvis in Missionen nutzt</h3>
+  <table>
+    <tr><th>Werkzeug</th><th>Wofür</th></tr>
+    <tr><td><code>arbeit_schreiben / arbeit_lesen / arbeit_liste</code></td><td>Dateien im eigenen Arbeitsordner der Mission (immer erlaubt)</td></tr>
+    <tr><td><code>websuche</code></td><td>Suche im Web über deine SearXNG-Instanz</td></tr>
+    <tr><td><code>nachrichten</code>, <code>live_daten</code></td><td>Schlagzeilen, Erdbeben, Brände</td></tr>
+    <tr><td><code>wetter</code>, <code>systemwerte</code></td><td>Wetter am Wohnort, Zustand des PCs</td></tr>
+    <tr><td><code>gedaechtnis_lesen</code></td><td>was Jarvis über dich weiß (nur lokal)</td></tr>
+    <tr><td><code>bot_fragen</code></td><td>eine Teilaufgabe an einen Bot geben</td></tr>
+    <tr><td><code>pc</code></td><td>freigegebene Ordner und Dateien (mit Klick-Freigabe)</td></tr>
+    <tr><td><code>mail_liste / mail_lesen / mail_entwurf</code></td><td>Mails lesen, Entwürfe speichern (nie senden)</td></tr>
+    <tr><td><code>fakten_zeigen / diagramm_zeigen</code></td><td>Fenster mit Kernpunkten oder einem Diagramm</td></tr>
+  </table>
+  <h3>Grenzen und Stopp</h3>
+  <p>Unter <b>Einstellungen → Missionen</b> stellst du per Schieberegler ein, wie viele <b>Schritte</b>, <b>Minuten</b>
+    und bei Cloud-KI wie viele <b>Euro</b> eine Mission höchstens verbrauchen darf. Der Knopf <b>Stopp</b> in der
+    Missionskarte beendet sie sofort.</p>
+</section>
+
+<section class="kapitel">
+  <div class="seitenkopf">Kapitel 10 · Fortsetzung</div>
+  <h3 style="margin-top:0">Missionen mit einem Bot</h3>
+  <p>Ein Bot kann eine Mission mit <b>seiner</b> KI und nur <b>seinen</b> Werkzeugen ausführen:</p>
+  <p><code>@Coder Mission: Schreib ein Python-Skript, das alle .jpg in einem Ordner nach Datum umbenennt, und eine Anleitung dazu.</code></p>
+  <p>Welche Werkzeuge ein Bot benutzen darf, legst du im Bot unter „Rechte in Missionen“ fest (z. B.
+    <code>websuche, wetter</code>). Leer heißt: nur sein eigener Arbeitsordner.</p>
+  <h3>Gute Missionen schreiben – fünf Beispiele</h3>
+  <table>
+    <tr><th>Ziel</th><th>So formulierst du es</th></tr>
+    <tr><td>Einkauf planen</td><td><code>Mission: Plane drei Abendessen für diese Woche und schreib eine Einkaufsliste in einkauf.md.</code></td></tr>
+    <tr><td>Recherche</td><td><code>Mission: Finde heraus, was ein Balkonkraftwerk kostet und was ich beachten muss. Fasse es mit Quellen zusammen.</code></td></tr>
+    <tr><td>Ordner aufräumen (Vorschlag)</td><td><code>Mission: Schau dir den Ordner Downloads an und schlag mir vor, was ich löschen könnte.</code></td></tr>
+    <tr><td>Mails sichten</td><td><code>Mission: Lies meine letzten 10 Mails und schreib zu der wichtigsten einen Antwort-Entwurf.</code></td></tr>
+    <tr><td>Video vorbereiten</td><td><code>Mission: Sammle die wichtigsten News zu Linux dieser Woche und schreib daraus eine Videogliederung.</code></td></tr>
+  </table>
+  <div class="tipp"><b>Tipps für bessere Ergebnisse</b>
+    <ul style="margin:0">
+      <li>Sag, <b>was am Ende rauskommen soll</b> („schreib es in eine Datei“, „fasse in drei Sätzen zusammen“).</li>
+      <li>Große Modelle (Claude, ChatGPT, Gemini, lokal z. B. qwen3) planen deutlich besser als kleine.</li>
+      <li>Ergebnisse liegen im Ordner <code>daten/arbeit/</code>, jede Mission in einem eigenen Unterordner.</li>
+    </ul></div>
+  <div class="achtung"><b>Was Missionen nicht dürfen</b>Jarvis löscht nichts, führt keine Programme oder Befehle aus und
+    sendet keine Mails. Dateien außerhalb der freigegebenen Ordner sind tabu. Das ist Absicht und schützt dich.</div>
+</section>
+
+<!-- ============================================================ 11 -->
+<section class="kapitel">
+  <div class="seitenkopf">Kapitel 11</div>
+  <h2>Fähigkeiten: gute Missionen wiederverwenden</h2>
+  <p>Hat eine Mission gut geklappt, machst du daraus eine <b>Fähigkeit</b>. So musst du den Auftrag nie wieder neu
+    formulieren.</p>
+  <h3>Speichern</h3>
+  <ol class="schrittliste">
+    <li>Eine Mission erfolgreich abschließen.</li>
+    <li>In der Missionskarte auf <b>„Als Fähigkeit speichern“</b> klicken.</li>
+    <li>Einen kurzen Namen vergeben, z. B. <code>Wochenbericht</code>.</li>
+  </ol>
+  <h3>Aufrufen</h3>
+  <div class="chat">
+    <div class="du">Fähigkeit: Wochenbericht</div>
+    <div class="hinweis">Fähigkeit: Wochenbericht</div>
+    <div class="karte"><b>Mission: Sammle, was diese Woche im Gedächtnis dazugekommen ist …</b><div class="schritt">1 · Ich lese das Gedächtnis …</div></div>
+  </div>
+  <p>Du kannst etwas anhängen, das Jarvis dazu berücksichtigt:</p>
+  <p><code>Fähigkeit: Wochenbericht für das Projekt Garten</code></p>
+  <div class="info"><b>Kein heimliches Lernen</b>Jarvis legt Fähigkeiten nie selbst an und verändert sie nicht. Du
+    bestimmst, was gespeichert ist (Datei <code>daten/faehigkeiten.json</code>).</div>
+  <p>Fähigkeiten lassen sich auch per <b>Zeitplan</b> starten (Kapitel 13): Art „Fähigkeit“, als Text den Namen.</p>
+</section>
+
+<!-- ============================================================ 12 -->
+<section class="kapitel">
+  <div class="seitenkopf">Kapitel 12</div>
+  <h2>Das Workflow-Studio</h2>
+  <p>Im Studio baust du Abläufe aus <b>Bausteinen</b>, wie ein Flussdiagramm. Anders als eine Mission läuft ein Workflow
+    immer <b>genau so ab, wie du ihn gebaut hast</b>. Öffnen: links in der Leiste auf <b>Studio</b>.</p>
+  <figure><img src="bilder/studio.jpg" alt="Studio"><figcaption>Beispiel-Workflow „KI-Nachrichten zusammenfassen“: Schlagzeilen holen, prüfen, vom Bot zusammenfassen lassen.</figcaption></figure>
+  <h3>Die Bausteine</h3>
+  <table>
+    <tr><th>Baustein</th><th>Was er tut</th></tr>
+    <tr><td><b>Start</b></td><td>Anfang des Ablaufs (gibt es genau einmal)</td></tr>
+    <tr><td><b>Jarvis-Auftrag</b></td><td>Jarvis erledigt einen Auftrag (wie eine kleine Mission, mit Werkzeugen)</td></tr>
+    <tr><td><b>Bot</b></td><td>Ein Bot bekommt eine Aufgabe – als Text oder als Mission mit seinen Werkzeugen</td></tr>
+    <tr><td><b>Werkzeug</b></td><td>Ein bestimmtes Werkzeug mit festen Angaben, z. B. <code>nachrichten</code> mit Thema „KI“</td></tr>
+    <tr><td><b>Bedingung</b></td><td>Prüft, ob das vorige Ergebnis einen Text enthält. Grüner Ausgang = ja, roter = nein</td></tr>
+    <tr><td><b>Ende</b></td><td>Abschluss; das Ergebnis davor ist das Ergebnis des Workflows</td></tr>
+  </table>
+  <div class="info"><b>Der Platzhalter {vorher}</b>In jedem Auftrag steht <code>{vorher}</code> für das Ergebnis des
+    vorigen Schritts. Beispiel: <code>Fasse diese Schlagzeilen in drei Sätzen zusammen: {vorher}</code>. Fehlt er, hängt
+    Jarvis das Ergebnis automatisch an.</div>
+</section>
+
+<section class="kapitel">
+  <div class="seitenkopf">Kapitel 12 · Fortsetzung</div>
+  <h3 style="margin-top:0">Schritt für Schritt: dein erster Workflow</h3>
+  <p>Ziel: Jeden Morgen die KI-Nachrichten holen und vom Bot „Texter“ in drei Sätzen zusammenfassen lassen.</p>
+  <ol class="schrittliste">
+    <li>Im Studio auf <b>Neu</b> klicken und oben einen Namen eintragen: <code>KI-Nachrichten zusammenfassen</code>.</li>
+    <li>Links auf <b>Werkzeug</b> klicken. Der Baustein erscheint rechts neben „Start“ und ist schon verbunden.</li>
+    <li>Den neuen Baustein anklicken. Rechts unter <b>Eigenschaften</b>: Werkzeug <code>nachrichten</code> wählen, als
+      Thema <code>Künstliche Intelligenz</code> eintragen.</li>
+    <li>Links auf <b>Bot</b> klicken. Rechts den Bot <b>Texter</b> wählen und als Auftrag schreiben:
+      <code>Fasse diese Schlagzeilen in drei Sätzen zusammen: {vorher}</code></li>
+    <li>Links auf <b>Ende</b> klicken.</li>
+    <li><b>Speichern</b>, dann <b>Starten</b>. Die Bausteine leuchten nacheinander auf, links unter <b>Ablauf</b> steht,
+      was jeder Schritt geliefert hat.</li>
+  </ol>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><b>Verbinden:</b> vom rechten Punkt eines Bausteins auf einen anderen Baustein ziehen.</li>
+    <li><b>Verschieben:</b> Baustein ziehen. <b>Ansicht verschieben:</b> freie Fläche ziehen. <b>Zoomen:</b> Mausrad.</li>
+    <li><b>Löschen:</b> Baustein oder Verbindung anklicken und <b>Entf</b> drücken (oder rechts „löschen“).</li>
+    <li><b>Bedingung:</b> hat zwei Ausgänge. Vom grünen Punkt geht es weiter, wenn der Suchtext vorkommt, vom roten, wenn nicht.</li>
+    <li><b>Stopp</b> oben beendet einen laufenden Workflow sofort.</li>
+  </ul>
+  <h3>Ideen für Workflows</h3>
+  <table>
+    <tr><th>Workflow</th><th>Bausteine</th></tr>
+    <tr><td>Morgen-Lage</td><td>Werkzeug <code>wetter</code> → Werkzeug <code>nachrichten</code> → Jarvis: „Mach daraus ein kurzes Briefing: {vorher}“</td></tr>
+    <tr><td>Erdbeben-Wächter</td><td>Werkzeug <code>live_daten</code> (Erdbeben) → Bedingung „Deutschland“ → ja: Jarvis „Warnung formulieren“</td></tr>
+    <tr><td>Social-Media-Post</td><td>Bot Recherche „Neuigkeiten zu Linux“ → Bot Texter „Instagram-Post daraus: {vorher}“</td></tr>
+  </table>
+  <div class="achtung"><b>Sicherheit im Studio</b>Es gelten alle Regeln der Missionen. Hat im Ablauf schon ein Werkzeug
+    oder eine KI etwas geliefert, braucht jede PC-Aktion einen Klick. Läuft der Workflow per Zeitplan ohne dich, werden
+    Freigaben automatisch abgelehnt.</div>
+</section>
+
+<!-- ============================================================ 13 -->
+<section class="kapitel">
+  <div class="seitenkopf">Kapitel 13</div>
+  <h2>Zeitpläne: automatisch zur richtigen Zeit</h2>
+  <figure><img src="bilder/zeitplaene.jpg" alt="Zeitpläne"><figcaption>Einstellungen → Zeitpläne mit drei Beispielen.</figcaption></figure>
+  <ol class="schrittliste">
+    <li><b>Einstellungen → Zeitpläne</b> öffnen und den Schalter <b>Zeitpläne</b> einschalten.</li>
+    <li><b>+ Zeile</b> klicken und ausfüllen: Name, Zeit (<code>07:00</code>), Tage, Art und Text.</li>
+    <li><b>Speichern</b>. Jarvis führt den Eintrag zur Zeit aus, solange er läuft.</li>
+  </ol>
+  <table>
+    <tr><th>Art</th><th>Text bedeutet</th><th>Beispiel</th></tr>
+    <tr><td><b>Nachricht</b></td><td>ein Satz, als hättest du ihn geschrieben</td><td>07:00, mo–fr: <code>Guten Morgen</code> (Briefing)</td></tr>
+    <tr><td><b>Mission</b></td><td>ein Missionsauftrag</td><td>18:00, so: <code>Plane die Mahlzeiten der Woche und schreib eine Einkaufsliste</code></td></tr>
+    <tr><td><b>Fähigkeit</b></td><td>der Name einer gespeicherten Fähigkeit</td><td>17:30, fr: <code>Wochenbericht</code></td></tr>
+    <tr><td><b>Workflow</b></td><td>der Name eines Workflows aus dem Studio</td><td>08:00, täglich: <code>KI-Nachrichten zusammenfassen</code></td></tr>
+  </table>
+  <p><b>Tage:</b> <code>täglich</code> oder Kürzel mit Komma, z. B. <code>mo,di,mi,do,fr</code> oder <code>sa,so</code>.</p>
+  <div class="achtung"><b>Zwei Dinge beachten</b>
+    <ul style="margin:0">
+      <li>Jarvis muss zu der Zeit laufen (Fenster offen oder Autostart, siehe Kapitel 2).</li>
+      <li>Ohne dich am Bildschirm kann niemand klicken: Aktionen, die eine Freigabe brauchen, werden dann abgelehnt.</li>
+    </ul></div>
+</section>
+
+<!-- ============================================================ 14 -->
+<section class="kapitel">
+  <div class="seitenkopf">Kapitel 14</div>
+  <h2>Gehirn und Weltkarte</h2>
+  <figure><img src="bilder/gehirn.jpg" alt="Gehirn"><figcaption>Das Gehirn: Jarvis in der Mitte, Themen und Notizen, Bots und Missionen als bewegliches Netz.</figcaption></figure>
+  <ul>
+    <li><b>Gehirn</b> (Leiste links): Knoten ziehen, mit dem Mausrad zoomen (am Handy mit zwei Fingern), oben suchen.
+      Klick auf eine Notiz öffnet sie zum Bearbeiten oder Löschen.</li>
+  </ul>
+  <figure><img src="bilder/welt.jpg" alt="Welt"><figcaption>Die Weltkarte mit Live-Ebenen, Nachrichten und Videosuche.</figcaption></figure>
+  <ul>
+    <li><b>Welt</b>: Ebenen für Erdbeben (24 h), Brände und Vulkane, Flugverkehr. Rechts Nachrichten zu einem Thema und
+      Videosuche. Im Chat geht auch <code>Nachrichten zu Raumfahrt</code> oder <code>Zeig mir Videos über Linux</code>.</li>
+  </ul>
+</section>
+
+<!-- ============================================================ 15 -->
+<section class="kapitel">
+  <div class="seitenkopf">Kapitel 15</div>
+  <h2>Kamera, Bildschirm, Gesicht und Gesten</h2>
+  <p>Einschalten unter <b>Einstellungen → Kamera, Gesicht, Gesten</b>. Danach erscheinen oben in der Zentrale kleine
+    Tasten.</p>
+  <table>
+    <tr><th>Taste</th><th>Was passiert</th></tr>
+    <tr><td>Kamera</td><td>Ein Foto wird gemacht und von der KI beschrieben. Frage vorher ins Eingabefeld schreiben, z. B. „Was ist das für eine Pflanze?“</td></tr>
+    <tr><td>Bildschirm</td><td>Ein Bildschirmfoto (du wählst Fenster oder Bildschirm). Gut für „Was bedeutet diese Fehlermeldung?“</td></tr>
+    <tr><td>Objekte</td><td>Haken setzen: Jarvis markiert erkannte Dinge im Foto mit Rahmen</td></tr>
+    <tr><td>Gesicht</td><td>Erkennt, wer vor der Kamera sitzt, oder lernt dich an (nur Merkmalswerte, kein Foto)</td></tr>
+    <tr><td>Hand (Gesten)</td><td>Gestensteuerung: <b>Faust</b> (1 Sekunde halten) = Stopp, <b>Wischen</b> = blättern, <b>Zeigefinger tippen</b> = Klick</td></tr>
+  </table>
+  <div class="info"><b>Privat</b>Ein Foto entsteht nur auf deinen Klick, die Kamera geht danach sofort aus.
+    Standardmäßig sieht nur die lokale KI das Bild (Bildmodell z. B. <code>ollama pull gemma3</code>). Gesichtserkennung
+    ist reiner Komfort und schaltet nichts frei.</div>
+</section>
+
+<!-- ============================================================ 16 -->
+<section class="kapitel">
+  <div class="seitenkopf">Kapitel 16</div>
+  <h2>PC-Steuerung und Home Assistant</h2>
+  <h3>PC-Steuerung</h3>
+  <ol class="schrittliste">
+    <li><b>Einstellungen → PC-Steuerung</b> einschalten.</li>
+    <li>Unter „Freigegebene Ordner“ Ordner eintragen, z. B. Name <code>Dokumente</code>, Pfad <code>C:\Users\Max\Documents</code>.</li>
+    <li>Optional Programme freigeben (Name und Pfad zur .exe) und „Dateien anlegen und ändern“ erlauben.</li>
+  </ol>
+  <div class="chat">
+    <div class="du">Öffne den Ordner Dokumente</div>
+    <div class="karte"><b>Freigabe nötig:</b> Ordner Dokumente öffnen <span style="float:right">[ Erlauben ] [ Ablehnen ]</span></div>
+    <div class="du">Was liegt in Dokumente/Rechnungen?</div>
+    <div class="jarvis">Dort liegen 12 Dateien, die neueste ist rechnung_november.pdf.</div>
+  </div>
+  <ul>
+    <li>Jarvis kann Ordner ansehen, Textdateien lesen und schreiben (alte Fassung bleibt als <code>.bak</code>), Dateien
+      öffnen und freigegebene Programme starten. <b>Löschen kann er nicht.</b></li>
+    <li>Verknüpfungen, die aus dem freigegebenen Ordner hinausführen, lehnt Jarvis ab.</li>
+  </ul>
+  <h3>Home Assistant</h3>
+  <p>Unter <b>Einstellungen → Home Assistant</b> Adresse (z. B. <code>http://homeassistant.local:8123</code>) und einen
+    Zugriffs-Token eintragen. Dann: <code>Mach das Licht im Wohnzimmer an</code>, <code>Ist die Haustür abgeschlossen?</code>
+    oder eine Routine „Feierabend“, die mehrere Geräte schaltet.</p>
+</section>
+
+<!-- ============================================================ 17 -->
+<section class="kapitel">
+  <div class="seitenkopf">Kapitel 17</div>
+  <h2>Mail und Twitch</h2>
+  <h3>Mail</h3>
+  <p><b>Einstellungen → Mail</b>: Server (IMAP), Benutzer und Passwort bzw. App-Passwort eintragen, „Verbindung testen“.</p>
+  <ul>
+    <li><code>Hab ich neue Mails?</code> – Jarvis listet die neuesten Mails.</li>
+    <li><code>Lies mir die Mail von Anna vor</code> – Inhalt wird zusammengefasst.</li>
+    <li><code>Schreib einen Antwort-Entwurf, dass ich am Freitag Zeit habe</code> – der Entwurf landet im Ordner
+      „Entwürfe“. <b>Jarvis sendet nie selbst.</b></li>
+  </ul>
+  <h3>Twitch</h3>
+  <p><b>Einstellungen → Twitch</b>: Kanalname eintragen. Jarvis liest den Chat mit und antwortet, wenn ihn jemand
+    anspricht. Sperrwörter und Pausen (per Schieberegler) schützen vor Spam. Der Stream-Bot hat keine Werkzeuge, kann also
+    nichts an deinem PC tun.</p>
+</section>
+
+<!-- ============================================================ 18 -->
+<section class="kapitel">
+  <div class="seitenkopf">Kapitel 18</div>
+  <h2>Jarvis auf dem Handy</h2>
+  <ol class="schrittliste">
+    <li><b>Einstellungen → Netz</b>: Erreichbarkeit „auch Heimnetz (Handy)“, speichern, Jarvis neu starten.</li>
+    <li><b>Einstellungen → Geräte (Handy)</b>: Namen und Rechte wählen, <b>Code erzeugen</b>.</li>
+    <li>Mit dem Handy im selben WLAN den QR-Code scannen. Der Browser warnt einmal wegen des eigenen Zertifikats:
+      „Erweitert → Fortfahren“.</li>
+    <li><b>Wichtig:</b> Auf der Kopplungsseite das Zertifikat herunterladen und installieren. Ohne Zertifikat kann der
+      Browser die Kopplung beim Schließen vergessen.</li>
+    <li>Im Browser-Menü „Zum Startbildschirm hinzufügen“: Jarvis läuft wie eine App.</li>
+  </ol>
+  <figure><img src="bilder/geraete.jpg" alt="Geräte"><figcaption>Einstellungen → Geräte (Handy).</figcaption></figure>
+  <p>Rechte: <b>PC steuern</b>, <b>Home Assistant</b>, <b>Einstellungen ändern</b> – alle anfangs aus. „Einstellungen
+    ändern“ ist fast Vollzugriff, gib es nur deinem eigenen Gerät. Updates und Plugins gehen nur am PC.
+    Für unterwegs: Tailscale statt Portfreigabe im Router.</p>
+</section>
+
+<!-- ============================================================ 19 -->
+<section class="kapitel">
+  <div class="seitenkopf">Kapitel 19</div>
+  <h2>Aussehen</h2>
+  <figure><img src="bilder/aussehen.jpg" alt="Aussehen"><figcaption>32 Oberflächen mit Vorschaubild, Grundfarbe, Hell/Dunkel.</figcaption></figure>
+  <ul>
+    <li><b>Oberfläche:</b> 32 Animationen, z. B. Kern, Gehirn, Plasma, Hexa, Genom, Galaxie, Kosmos 3D.</li>
+    <li><b>Grundfarbe:</b> Alle Oberflächen übernehmen sie (oder „Originalfarben“).</li>
+    <li><b>Hell, dunkel oder automatisch.</b> „Bewegung: wenig“ schont Akku und Grafikkarte.</li>
+    <li><b>Maus-Effekte</b> und <b>kreisende Bots</b> lassen sich einzeln abschalten.</li>
+    <li><b>Widgets:</b> welche Kacheln links in der Zentrale stehen.</li>
+  </ul>
+</section>
+
+<!-- ============================================================ 20 -->
+<section class="kapitel">
+  <div class="seitenkopf">Kapitel 20</div>
+  <h2>Datenschutz und Sicherheit</h2>
+  <figure style="max-width:150mm"><img src="bilder/datenschutz_grafik.jpg" alt="Datenschutz-Grafik"><figcaption>Einstellungen → Datenschutz, ganz unten: was gerade deinen PC verlässt.</figcaption></figure>
+  <table>
+    <tr><th>Schalter</th><th>Wirkung</th></tr>
+    <tr><td><b>Strikt lokal</b></td><td>Nichts geht ins Internet. Nur die lokale KI, keine Cloud, keine Kartenkacheln, keine Online-Spracherkennung</td></tr>
+    <tr><td><b>Privat-Weiche</b></td><td>Nachrichten mit privaten Daten (Adresse, Gesundheit, Passwörter …) beantwortet automatisch die lokale KI</td></tr>
+    <tr><td><b>Gedächtnis / Mails / Dateien / Bilder an Cloud-KI</b></td><td>standardmäßig aus – nur die lokale KI sieht diese Inhalte</td></tr>
+    <tr><td><b>Gespräche speichern</b></td><td>aus = Gespräche sind nach einem Neustart weg</td></tr>
+  </table>
+  <h3>Wie Jarvis dich schützt</h3>
+  <ul>
+    <li>Nur dein PC (und gekoppelte Geräte im Heimnetz) kommt herein, nie das Internet.</li>
+    <li>Fremde Webseiten können Jarvis nicht fernsteuern.</li>
+    <li>Nach fremdem Text braucht jede PC-Aktion deinen Klick (Schutz vor versteckten Anweisungen).</li>
+    <li>Keine Lösch-, Shell- oder Sendebefehle für die KI.</li>
+    <li>Schlüssel werden in Antworten und Logs geschwärzt.</li>
+  </ul>
+  <p class="klein">Ausführlich: <code>docs/SICHERHEIT.md</code> und der Prüfbericht <code>docs/PRUEFBERICHT.md</code>.</p>
+</section>
+
+<!-- ============================================================ 21 -->
+<section class="kapitel">
+  <div class="seitenkopf">Kapitel 21</div>
+  <h2>Updates und Plugins</h2>
+  <figure><img src="bilder/plugins.jpg" alt="Updates und Plugins"><figcaption>Einstellungen → Updates &amp; Plugins.</figcaption></figure>
+  <h3>Update einspielen</h3>
+  <ol class="schrittliste">
+    <li>Neues Paket <code>FreeJarvis-x.y.z.zip</code> herunterladen, <b>nicht</b> entpacken.</li>
+    <li><b>Einstellungen → Updates &amp; Plugins → Datei auswählen</b> (bei „Update einspielen“).</li>
+    <li>Jarvis prüft jede Datei und zeigt die Prüfsumme. Mit der veröffentlichten vergleichen.</li>
+    <li><b>Update installieren</b>, dann <b>Jetzt neu starten</b>.</li>
+  </ol>
+  <p><b>Deine Daten (<code>daten/</code>) und Plugins (<code>plugins/</code>) bleiben immer erhalten.</b> Der alte Stand
+    liegt danach als Sicherung in <code>sicherung/</code>.</p>
+  <h3>Plugin installieren</h3>
+  <ol class="schrittliste">
+    <li>Plugin-.zip wählen oder den Plugin-Ordner nach <code>plugins/</code> kopieren.</li>
+    <li>Das Plugin erscheint in der Liste und ist <b>aus</b>. Prüfen, woher es kommt.</li>
+    <li><b>Einschalten</b>, bestätigen, <b>Jetzt neu starten</b>.</li>
+  </ol>
+  <div class="achtung"><b>Ein Plugin ist ein Programm</b>Installiere nur Plugins aus einer Quelle, der du vertraust.
+    Ändert sich eine Datei eines Plugins nachträglich, schaltet Jarvis es zur Sicherheit wieder aus. Eigene Plugins bauen:
+    <code>docs/PLUGINS.md</code>.</div>
+</section>
+
+<!-- ============================================================ 22 -->
+<section class="kapitel">
+  <div class="seitenkopf">Kapitel 22</div>
+  <h2>Hilfe bei Problemen</h2>
+  <table>
+    <tr><th style="width:38%">Problem</th><th>Lösung</th></tr>
+    <tr><td>„Jarvis ist nicht erreichbar“</td><td>Läuft das schwarze Fenster noch? Sonst <code>start.bat</code> erneut starten.</td></tr>
+    <tr><td>„Kein Ollama-Modell gefunden“</td><td>Ollama starten und im Terminal <code>ollama pull llama3.2</code> ausführen.</td></tr>
+    <tr><td>Antworten sind sehr langsam</td><td>Einstellungen → Tempo &amp; Hardware: Läuft das Modell auf dem Prozessor? Grafiktreiber aktualisieren, kleineres Modell wählen, „Modell vorwärmen“ an.</td></tr>
+    <tr><td>Cloud-KI antwortet nicht</td><td>Schlüssel prüfen (Test-Knopf unter KI &amp; Modelle), Guthaben beim Anbieter, Monatslimit unter Kosten.</td></tr>
+    <tr><td>Mikrofon geht nicht</td><td>Browser-Erlaubnis für das Mikrofon geben; Chrome oder Edge nutzen; „Strikt lokal“ sperrt die Spracheingabe.</td></tr>
+    <tr><td>Missionen brechen ab oder drehen sich im Kreis</td><td>Größeres Modell wählen, Auftrag klarer formulieren, Grenzen unter Missionen erhöhen.</td></tr>
+    <tr><td>Websuche liefert nichts</td><td>Einstellungen → Websuche: SearXNG-Adresse eintragen (oder Claude-Websuche nutzen).</td></tr>
+    <tr><td>Handy muss neu koppeln</td><td>Zertifikat der Jarvis-CA installieren (Kapitel 18).</td></tr>
+    <tr><td>Oberfläche ruckelt</td><td>Einfachere Oberfläche (z. B. Kern) wählen oder „Bewegung: wenig“.</td></tr>
+  </table>
+  <p>Fehlermeldungen stehen in <code>daten/fehler.log</code> (Schlüssel darin sind geschwärzt). Gib Inhalte aus
+    <code>daten/</code> sonst nie weiter: Dort liegen Gedächtnis, Schlüssel und Zertifikate.</p>
+  <h3>Sichern</h3>
+  <p>Alles Persönliche liegt im Ordner <code>daten/</code>. Kopiere ihn regelmäßig an einen sicheren Ort.</p>
+</section>
+
+<!-- ============================================================ 23 -->
+<section class="kapitel">
+  <div class="seitenkopf">Kapitel 23</div>
+  <h2>Spickzettel: alle Befehle</h2>
+  <table>
+    <tr><th style="width:44%">Du schreibst oder sagst</th><th>Jarvis …</th></tr>
+    <tr><td><code>Guten Morgen</code> · <code>Briefing</code> · <code>Lagebericht</code></td><td>gibt ein kurzes Briefing</td></tr>
+    <tr><td><code>Wie wird das Wetter?</code></td><td>nennt das Wetter am Wohnort</td></tr>
+    <tr><td><code>Wie ist die Auslastung?</code></td><td>zeigt CPU, Arbeitsspeicher, Festplatte</td></tr>
+    <tr><td><code>Stell einen Timer auf 10 Minuten</code> · <code>Erinnere mich in 5 Minuten</code></td><td>stellt einen Timer</td></tr>
+    <tr><td><code>Öffne YouTube</code> · <code>Öffne</code> + eigener Link</td><td>öffnet die Webseite</td></tr>
+    <tr><td><code>Such mal nach …</code></td><td>sucht im Web</td></tr>
+    <tr><td><code>Nachrichten zu …</code> · <code>Was gibt es Neues?</code></td><td>zeigt Schlagzeilen</td></tr>
+    <tr><td><code>Zeig mir Videos über …</code></td><td>sucht Videos</td></tr>
+    <tr><td><code>Merk dir: …</code></td><td>speichert eine Notiz</td></tr>
+    <tr><td><code>Vergiss …</code></td><td>löscht eine Notiz</td></tr>
+    <tr><td><code>Persönlichkeit: Name</code></td><td>wechselt das Persönlichkeits-Profil</td></tr>
+    <tr><td><code>@Bot Aufgabe</code> · <code>Frag Bot …</code></td><td>gibt die Aufgabe an einen Bot</td></tr>
+    <tr><td><code>Mission: Auftrag</code></td><td>startet eine Mission</td></tr>
+    <tr><td><code>@Bot Mission: Auftrag</code></td><td>der Bot führt eine Mission aus</td></tr>
+    <tr><td><code>Fähigkeit: Name</code> (+ Zusatz)</td><td>startet eine gespeicherte Fähigkeit</td></tr>
+    <tr><td><code>Öffne den Ordner Dokumente</code></td><td>öffnet einen freigegebenen Ordner (mit Freigabe)</td></tr>
+    <tr><td><code>Was liegt in Dokumente?</code></td><td>listet den Ordner auf</td></tr>
+    <tr><td><code>Mach das Licht im Flur an</code></td><td>schaltet über Home Assistant</td></tr>
+    <tr><td><code>Hab ich neue Mails?</code></td><td>listet die neuesten Mails</td></tr>
+  </table>
+  <p class="klein">Eigene Sätze legst du als Routinen an (Kapitel 6). Alles andere versteht die KI in normaler Sprache.</p>
+  <div class="info"><b>Lizenz</b>Project FreeJarvis · © Max Kröner · PolyForm Noncommercial 1.0.0. Nutzen, anpassen,
+    ändern und tüfteln ist erlaubt, solange es nicht kommerziell ist. Verkauf und kommerzielle Nutzung sind nicht erlaubt.
+    Verständlich erklärt in der Oberfläche unter „Lizenz“.</div>
+</section>
+
+</body>
+</html>

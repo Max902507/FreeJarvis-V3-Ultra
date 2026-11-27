@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- Project FreeJarvis · © Max Kröner · Lizenz: PolyForm Noncommercial 1.0.0 (siehe LICENSE) -->
+<html lang="de" data-schema="dunkel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project FreeJarvis · Workflow-Studio</title>
+<link rel="stylesheet" href="/kern/design.css">
+<link rel="stylesheet" href="/app/seite.css">
+<link rel="stylesheet" href="/app/studio.css">
+<script src="/kern/jarvis.js" defer></script>
+<script src="/app/shell.js" defer></script>
+<script src="/app/studio.js" defer></script>
+</head>
+<body class="vollbild">
+<svg id="flaeche" class="leinwand" aria-label="Arbeitsfläche des Workflows"><g id="welt"><g id="kanten"></g><g id="knoten"></g><path id="ziehlinie" class="kante vorschau" d=""/></g></svg>
+<header class="seitenkopf glas">
+  <a class="zurueck" href="/">← Zentrale</a>
+  <h1>Studio</h1>
+  <select id="auswahl" aria-label="Workflow wählen" style="width:auto"></select>
+  <input type="text" id="name" placeholder="Name des Workflows" maxlength="60" style="width:220px">
+  <span class="rechts">
+    <button type="button" class="knopf klein leer" id="b-neu">Neu</button>
+    <button type="button" class="knopf klein" id="b-speichern">Speichern</button>
+    <button type="button" class="knopf klein gefahr" id="b-loeschen">Löschen</button>
+    <button type="button" class="knopf klein" id="b-start"><svg class="ic" aria-hidden="true"><use href="/symbole/icons.svg#play"/></svg> Starten</button>
+    <button type="button" class="knopf klein leer" id="b-stopp" hidden><svg class="ic" aria-hidden="true"><use href="/symbole/icons.svg#stop"/></svg> Stopp</button>
+  </span>
+</header>
+<aside class="seitenleiste links glas palette" aria-label="Bausteine">
+  <h2>Bausteine</h2>
+  <button type="button" data-typ="jarvis"><svg class="ic" aria-hidden="true"><use href="/symbole/icons.svg#auftrag"/></svg> Jarvis-Auftrag</button>
+  <button type="button" data-typ="bot"><svg class="ic" aria-hidden="true"><use href="/symbole/icons.svg#bot"/></svg> Bot</button>
+  <button type="button" data-typ="werkzeug"><svg class="ic" aria-hidden="true"><use href="/symbole/icons.svg#werkzeug"/></svg> Werkzeug</button>
+  <button type="button" data-typ="bedingung"><svg class="ic" aria-hidden="true"><use href="/symbole/icons.svg#bedingung"/></svg> Bedingung</button>
+  <button type="button" data-typ="ende"><svg class="ic" aria-hidden="true"><use href="/symbole/icons.svg#ende"/></svg> Ende</button>
+  <p class="leise"><small>Ziehen vom rechten Punkt eines Knotens auf einen anderen Knoten verbindet sie. Im Auftrag steht {vorher} für das Ergebnis des vorigen Schritts. Entf löscht die Auswahl.</small></p>
+  <h2>Ablauf</h2>
+  <div id="protokoll" class="protokoll"></div>
+</aside>
+<aside id="eigenschaften" class="seitenleiste rechts glas" aria-label="Eigenschaften"></aside>
+</body>
+</html>

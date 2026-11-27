@@ -1,0 +1,397 @@
+/* Project FreeJarvis · © Max Kröner · Lizenz: PolyForm Noncommercial 1.0.0 (siehe LICENSE) */
+/* Chat-Ansicht: Gespräche laden, Nachricht senden, Antwort als Strom anzeigen.
+   Alles Text per textContent, nichts als HTML. */
+"use strict";
+(function () {
+  const J = window.Jarvis;
+  const $ = (id) => document.getElementById(id);
+  let gespraech = null, laeuft = false, werte = {}, fuell = { an: false, saetze: {} }, fuellZaehler = 0, fuellGesagt = new Set(), antwortDa = false;
+
+  // Füllsätze: nur zu echten Arbeitsschritten, höchstens 4 je Antwort, keine Wiederholung, nie während Jarvis antwortet
+  function fuellsatz(art) {
+    if (!fuell.an || werte.stimme === "aus" || antwortDa || fuellZaehler >= 4) return;
+    if ("speechSynthesis" in window && speechSynthesis.speaking) return;
+    const liste = (fuell.saetze[art] || []).filter((x) => !fuellGesagt.has(x));
+    if (!liste.length) return;
+    const satz = liste[Math.floor(Math.random() * liste.length)];
+    fuellGesagt.add(satz); fuellZaehler++;
+    if ((werte.stimme === "elevenlabs" || werte.stimme === "piper") && !botStimme) return fuellsatzServer(art, (fuell.saetze[art] || []).indexOf(satz), satz);
+    browserStimme(satz);
+  }
+
+  // Füllsatz mit der eingestellten Stimme (ElevenLabs/Piper). Der Server kennt den Text aus deiner Füllsatz-Liste,
+  // der Browser schickt nur Art und Nummer. Kommt die Antwort vorher, wird der Füllsatz nicht mehr abgespielt.
+  let fuellAudio = null;
+  async function fuellsatzServer(art, nr, satz) {
+    const meinNr = Sprecher.nr;
+    try {
+      const r = await fetch("/api/stimme", { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json", "X-Jarvis": "1" },
+        body: JSON.stringify({ fuellsatz: art, nr }) });
+      if (!r.ok) throw new Error(String(r.status));
+      const blob = await r.blob();
+      if (antwortDa || meinNr !== Sprecher.nr) return;               // zu spät: die Antwort läuft schon
+      if (fuellAudio) fuellAudio.pause();
+      fuellAudio = new Audio(URL.createObjectURL(blob)); fuellAudio.volume = werte.lautstaerke ?? 1;
+      fuellAudio.play().catch(() => { /* Autoplay gesperrt: dann eben still */ });
+    } catch (x) {
+      if (!antwortDa) browserStimme(satz);                          // ElevenLabs/Piper nicht erreichbar
+    }
+  }
+  function fuellsatzStoppen() { if (fuellAudio) { fuellAudio.pause(); fuellAudio = null; } }
+
+  function blase(rolle, text, info) {
+    const b = J.el("div", { class: "nachricht " + rolle });
+    const t = J.el("span", {}, text || "");
+    b.appendChild(t);
+    if (info) b.appendChild(J.el("small", {}, info));
+    $("nachrichten").appendChild(b);
+    $("nachrichten").scrollTop = $("nachrichten").scrollHeight;
+    return t;
+  }
+
+  function hinweis(text, fehler, symbol) {
+    const h = J.el("div", { class: "hinweis" + (fehler ? " fehler" : "") });
+    if (symbol) h.appendChild(J.icon(symbol));
+    h.appendChild(document.createTextNode(text));
+    $("nachrichten").appendChild(h);
+    $("nachrichten").scrollTop = $("nachrichten").scrollHeight;
+    return h;
+  }
+
+  // Aktionen, die der Server erkannt hat, führt der Browser aus.
+  function aktion(e) {
+    if (e.typ === "gedaechtnis") hinweis("Gedächtnis: " + (e.text || e.aktion));
+    else if (e.typ === "timer") timer(e.sek, e.text);
+    else if (e.typ === "webseite" && /^https?:\/\/[^\s@]+$/i.test(e.url || "")) {
+      // Neuer Tab ohne Verbindung zurück zu Jarvis (noopener). Blockt der Browser das Fenster, bleibt der Link.
+      const w = window.open(e.url, "_blank", "noopener,noreferrer");
+      const box = J.el("div", { class: "hinweis" });
+      box.append(w ? "Geöffnet: " : "Zum Öffnen klicken: ", J.el("a", { href: e.url, target: "_blank", rel: "noopener noreferrer" }, e.url));
+      $("nachrichten").appendChild(box);
+    } else if (e.typ === "wetter" && e.wetter && !e.wetter.fehler) hinweis("Wetter " + e.wetter.ort + ": " + e.wetter.temp + " °C, " + e.wetter.text);
+    else if (e.typ === "ha") hinweis("Home Assistant: " + e.info, !e.ok);
+    else if (e.typ === "pc") hinweis("PC · " + e.text + ": " + e.info, !e.ok);
+    else if (e.typ === "freigabe") freigabe(e);
+    else if (e.typ === "bild" && /^\/api\/bilder\/datei\?name=[\w.]+$/.test(e.url || "")) {
+      const fig = J.el("figure", { class: "bild" });
+      fig.append(J.el("img", { src: e.url, alt: e.wunsch || "Bild", loading: "lazy" }), J.el("figcaption", {}, e.wunsch || e.name));
+      $("nachrichten").appendChild(fig);
+    }
+    else if (e.typ === "faehigkeit") hinweis("Fähigkeit: " + e.name);
+    else if (e.typ === "fakten" && window.JarvisSinne) window.JarvisSinne.fakten(e);
+    else if (e.typ === "diagramm" && window.JarvisSinne) window.JarvisSinne.diagramm(e);
+    else if (e.typ === "freigabe_abgelehnt") hinweis("Ohne Mensch abgelehnt: " + e.text, true);
+    else if (e.typ === "sehen_bot" && window.JarvisSinne) window.JarvisSinne.botSehen(e);
+    else if (e.typ === "suche") {
+      const box = J.el("div", { class: "hinweis" }); box.append(J.icon("suche"), e.text);
+      for (const t of e.treffer || []) {
+        if (!/^https?:\/\//i.test(t.url)) continue;
+        box.append(" · ", J.el("a", { href: t.url, target: "_blank", rel: "noopener noreferrer" }, t.titel || t.url));
+      }
+      $("nachrichten").appendChild(box);
+    }
+  }
+
+  // Mission: Schritte live als Karte. Stopp beendet den Agenten sofort (Not-Aus).
+  let karte = null, schrittText = null;
+  function mission(e) {
+    const box = $("nachrichten");
+    if (e.phase === "start") {
+      karte = J.el("div", { class: "mission" });
+      const kopf = J.el("div", { class: "zeile" });
+      kopf.append(J.el("strong", {}, "Mission: " + e.auftrag), J.el("small", {}, (e.cloud ? "Cloud" : "lokal") + " · " + e.modell));
+      const stopp = J.el("button", { type: "button", class: "knopf leer", "data-stopp": "1" }, "Stopp");
+      stopp.addEventListener("click", () => { stopp.disabled = true; J.api("/api/missionen/stopp", { id: e.id }); });
+      kopf.appendChild(stopp);
+      karte.append(kopf, J.el("small", {}, "Werkzeuge: " + (e.werkzeuge.join(", ") || "keine") + " · höchstens " + e.grenzen.schritte + " Schritte"));
+      box.appendChild(karte);
+    } else if (!karte) {
+      return;
+    } else if (e.phase === "denken") {
+      schrittText = J.el("div", { class: "schritt" }, "");
+      schrittText.dataset.nr = e.nr;
+      karte.appendChild(schrittText);
+    } else if (e.phase === "text" && schrittText) {
+      schrittText.textContent += e.text;
+    } else if (e.phase === "gedanke" && schrittText) {
+      schrittText.textContent = e.text;          // bereinigt: ohne Steuerzeile und ohne erfundenen Rest
+    } else if (e.phase === "werkzeug") {
+      karte.appendChild(J.mitIcon("div", { class: "werkzeug" }, "werkzeug", e.werkzeug + (e.kurz ? " (" + e.kurz + ")" : "")));
+    } else if (e.phase === "ergebnis") {
+      karte.appendChild(J.mitIcon("div", { class: "werkzeug " + (e.ok ? "ok" : "nein") }, e.ok ? "check" : "x", e.info));
+    } else if (e.phase === "ende") {
+      const st = { fertig: "erledigt", gestoppt: "gestoppt", grenze: "Grenze erreicht", fehler: "Fehler" }[e.status] || e.status;
+      karte.appendChild(J.el("strong", {}, "Mission " + st + (e.dateien.length ? " · Dateien in daten/arbeit/" + e.ordner + ": " + e.dateien.join(", ") : "")));
+      const s2 = karte.querySelector("[data-stopp]"); if (s2) s2.remove();
+      if (e.status === "fertig") {
+        const knopf = J.el("button", { type: "button", class: "knopf leer" }, "Als Fähigkeit speichern");
+        knopf.addEventListener("click", async () => {
+          const name = (window.prompt("Name der Fähigkeit (später im Chat: Fähigkeit: Name)") || "").trim();
+          if (!name) return;
+          const r = await J.api("/api/faehigkeiten", { mission: e.id, name });
+          knopf.replaceWith(J.el("small", {}, r.ok ? "Gespeichert als Fähigkeit „" + name + "“" : (r.fehler || "Fehler")));
+        });
+        karte.appendChild(knopf);
+      }
+      karte = null; schrittText = null;
+    }
+    box.scrollTop = box.scrollHeight;
+  }
+
+  // Freigabe-Karte: Der Mensch entscheidet, nicht die KI. Beim Schreiben steht der vollständige Inhalt da.
+  function freigabe(e) {
+    const karte = J.el("div", { class: "freigabe" });
+    karte.appendChild(J.el("strong", {}, "Jarvis möchte: " + e.text));
+    if (e.grund) karte.appendChild(J.el("small", {}, e.grund));
+    if (e.vorschau) karte.appendChild(J.el("pre", {}, e.vorschau));
+    const zeile = J.el("div", { class: "zeile" });
+    const ja = J.el("button", { type: "button", class: "knopf" }, "Erlauben");
+    const nein = J.el("button", { type: "button", class: "knopf leer" }, "Ablehnen");
+    const antwort = async (ok) => {
+      ja.disabled = nein.disabled = true;
+      const r = await J.api("/api/freigabe", { id: e.id, ok });
+      zeile.replaceChildren(J.el("small", {}, r.ok ? (ok ? "Erlaubt" : "Abgelehnt") : "Zu spät, die Anfrage ist abgelaufen."));
+    };
+    ja.addEventListener("click", () => antwort(true));
+    nein.addEventListener("click", () => antwort(false));
+    zeile.append(ja, nein);
+    karte.appendChild(zeile);
+    $("nachrichten").appendChild(karte);
+    $("nachrichten").scrollTop = $("nachrichten").scrollHeight;
+  }
+
+  // Vorlesen. Browser-Stimme: bei „Strikt lokal“ nur Stimmen, die der Browser als lokal meldet (sonst stumm).
+  // ElevenLabs: der Server entscheidet, ob die Antwort dorthin darf; wenn nicht, liest die Browser-Stimme.
+  const zustand = (z) => { if (J.zustand) J.zustand(z); };
+  const vorlesenEnde = () => { zustand("bereit"); window.dispatchEvent(new CustomEvent("jarvis-vorlesen-ende")); };
+
+  // Welche Browser-Stimme? Bei „Strikt lokal“ nur eine, die der Browser als lokal meldet (sonst null = stumm).
+  let botStimme = null;              // Sprach-Bot: {sprache, stimme} nur für die laufende Antwort
+  function stimmeWaehlen() {
+    if (!("speechSynthesis" in window)) return null;
+    const stimmen = speechSynthesis.getVoices();
+    if (botStimme) {
+      const s = botStimme, klein = (s.stimme || "").toLowerCase(), basis = s.sprache.split("-")[0];
+      const bv = (klein && stimmen.find((x) => x.name.toLowerCase().includes(klein))) || stimmen.find((x) => x.lang === s.sprache && x.localService)
+        || stimmen.find((x) => x.lang === s.sprache) || stimmen.find((x) => (x.lang || "").startsWith(basis));
+      if (werte.strikt_lokal && (!bv || !bv.localService)) return null;
+      return bv || "standard";
+    }
+    const v = stimmen.find((x) => x.name === werte.browser_stimme) || stimmen.find((x) => x.lang === (werte.sprache || "de-DE") && x.localService);
+    if (werte.strikt_lokal && (!v || !v.localService)) return null;
+    return v || "standard";
+  }
+  function aeusserung(text, v) {
+    const u = new SpeechSynthesisUtterance(text);
+    if (v && v !== "standard") u.voice = v;
+    u.lang = (botStimme && botStimme.sprache) || werte.sprache || "de-DE"; u.rate = werte.tempo || 1; u.pitch = werte.tonhoehe || 1; u.volume = werte.lautstaerke ?? 1;
+    return u;
+  }
+
+  function browserStimme(text, istAntwort) {
+    if (istAntwort) fuellsatzStoppen();
+    const v = stimmeWaehlen();
+    if (!text || !v) {
+      if (v === null && werte.strikt_lokal && text) hinweis("Strikt lokal: keine lokale Browser-Stimme gefunden, Jarvis bleibt stumm.");
+      if (istAntwort) zustand("bereit");
+      return;
+    }
+    const u = aeusserung(text, v);
+    if (istAntwort) { u.onstart = () => zustand("sprechen"); u.onend = u.onerror = vorlesenEnde; }
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }
+
+  // Satzweise vorlesen mit der Browser-Stimme, schon während die Antwort entsteht (Phase 6): Jeder fertige Satz
+  // geht sofort in die Warteschlange des Browsers. Abkürzungen („z. B.“) und Zahlen („1. Mai“) trennen nicht.
+  const ABK = new Set(["z", "b", "bzw", "ca", "usw", "etc", "dr", "nr", "st", "vgl", "d", "h", "u", "a", "o", "s", "ggf", "inkl", "evtl", "mio", "mrd", "bspw", "str", "jh", "prof", "hr", "fr", "tel", "abs", "bzgl"]);
+  function satzGrenze(text) {
+    let letzte = 0;
+    for (const m of text.matchAll(/[.!?…:;]+["'»)\]]*\s|\n/g)) {
+      const wort = text.slice(0, m.index).split(/\s/).pop() || "";
+      if (m[0] !== "\n" && (/\d$/.test(wort) || ABK.has(wort.replace(/^\(/, "").toLowerCase().split(".").pop()))) continue;
+      letzte = m.index + m[0].length;
+    }
+    return letzte;
+  }
+  const Sprecher = {
+    nr: 0, aktiv: false, puffer: "", gesprochen: 0, offen: 0, fertig: false, stimme: null,
+    start() {
+      this.nr++; this.puffer = ""; this.gesprochen = 0; this.offen = 0; this.fertig = false;
+      this.stimme = werte.stimme === "browser" && werte.satzweise !== false ? stimmeWaehlen() : null;
+      this.aktiv = !!this.stimme;
+      if (this.aktiv) speechSynthesis.cancel();
+    },
+    delta(t) {
+      if (!this.aktiv) return;
+      this.puffer += t;
+      const rest = this.puffer.slice(this.gesprochen), g = satzGrenze(rest);
+      if (g > 0) { this.gesprochen += g; this.sagen(rest.slice(0, g)); }
+    },
+    sagen(text) {
+      text = text.trim();
+      if (!text) return;
+      fuellsatzStoppen();
+      const nr = this.nr, u = aeusserung(text, this.stimme);
+      this.offen++;
+      u.onstart = () => { if (nr === this.nr) zustand("sprechen"); };
+      u.onend = u.onerror = () => { if (nr !== this.nr) return; this.offen--; if (this.offen <= 0 && this.fertig) vorlesenEnde(); };
+      speechSynthesis.speak(u);
+    },
+    ende(text) {
+      // Den Rest sprechen. Endtext und Strom stimmen normalerweise überein; wenn nicht, nur den Rest des Stroms.
+      const quelle = text && text.startsWith(this.puffer.slice(0, this.gesprochen)) ? text : this.puffer;
+      this.sagen(quelle.slice(this.gesprochen));
+      this.gesprochen = quelle.length; this.fertig = true;
+      if (this.offen <= 0) vorlesenEnde();
+    },
+  };
+
+  // Server-Stimmen (Piper lokal, ElevenLabs Cloud) satzweise: Teil 0 holen und abspielen, Teil 1 schon laden …
+  async function serverStimme(index) {
+    fuellsatzStoppen();
+    const holen = (teil) => fetch("/api/stimme", { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json", "X-Jarvis": "1" },
+      body: JSON.stringify({ gespraech, nachricht: index, teil }) }).then(async (r) => (r.ok ? { blob: await r.blob(), teile: +(r.headers.get("X-Jarvis-Teile") || 1) } : null));
+    const nr = ++Sprecher.nr;
+    let jetzt = await holen(0).catch(() => null);
+    if (!jetzt) return false;
+    const anzahl = Math.min(jetzt.teile, 200);
+    for (let i = 0; i < anzahl && jetzt && nr === Sprecher.nr; i++) {
+      const naechster = i + 1 < anzahl ? holen(i + 1).catch(() => null) : Promise.resolve(null);
+      await new Promise((fertig) => {
+        const audio = new Audio(URL.createObjectURL(jetzt.blob)); audio.volume = werte.lautstaerke ?? 1;
+        audio.onplay = () => zustand("sprechen");
+        audio.onended = audio.onerror = fertig;
+        audio.play().catch(fertig);
+      });
+      jetzt = await naechster;
+    }
+    if (nr === Sprecher.nr) vorlesenEnde();
+    return true;
+  }
+
+  async function vorlesen(text, index) {
+    const u = document.getElementById("untertitel");
+    if (u) u.textContent = text.length > 240 ? text.slice(0, 237) + " …" : text;
+    if (Sprecher.aktiv) { Sprecher.ende(text); return; }
+    if (!text || werte.stimme === "aus") { vorlesenEnde(); return; }
+    if (!botStimme && (werte.stimme === "elevenlabs" || werte.stimme === "piper") && gespraech && index !== undefined) {
+      try { if (await serverStimme(index)) return; } catch (x) { /* Browser-Stimme */ }
+    }
+    browserStimme(text, true);
+  }
+
+  function timer(sek, text) {
+    const bis = Date.now() + sek * 1000;
+    const zeile = J.el("div", { class: "hinweis" });
+    $("nachrichten").appendChild(zeile);
+    const tick = () => {
+      const rest = Math.max(0, Math.round((bis - Date.now()) / 1000));
+      zeile.replaceChildren(J.icon("uhr"), text + " · noch " + Math.floor(rest / 60) + ":" + String(rest % 60).padStart(2, "0"));
+      if (rest > 0) return setTimeout(tick, 1000);
+      zeile.replaceChildren(J.icon("wecker"), text);
+      zeile.classList.add("fehler");
+      document.title = "Wecker: " + text;
+      try { browserStimme(text); } catch (x) { /* ohne Stimme */ }
+    };
+    tick();
+  }
+
+  function ort(cloud) {
+    const o = $("ort");
+    o.textContent = cloud ? "CLOUD" : "LOKAL";
+    o.className = "abzeichen " + (cloud ? "cloud" : "lokal");
+  }
+
+  async function liste() {
+    const r = await J.api("/api/chat/gespraeche");
+    const nav = $("liste");
+    nav.replaceChildren();
+    for (const g of r.gespraeche || []) {
+      const b = J.el("button", { type: "button", class: g.id === gespraech ? "aktiv" : "", title: g.titel }, g.titel || "Gespräch");
+      b.addEventListener("click", () => oeffnen(g.id));
+      nav.appendChild(b);
+    }
+  }
+
+  async function oeffnen(id) {
+    const r = await J.api("/api/chat/verlauf?id=" + encodeURIComponent(id));
+    if (!r.ok) return hinweis(r.fehler || "Gespräch nicht gefunden", true);
+    gespraech = id;
+    $("nachrichten").replaceChildren();
+    for (const m of r.gespraech.nachrichten) {
+      const info = m.rolle === "assistant" ? [m.modell, m.ort === "cloud" ? "Cloud" : "lokal"].filter(Boolean).join(" · ") : (m.privat ? "privat, blieb lokal" : "");
+      blase(m.rolle, m.text, info);
+    }
+    liste();
+  }
+
+  async function senden(text) {
+    if (laeuft) return;
+    laeuft = true; $("senden").disabled = true;
+    zustand("denken");
+    blase("user", text);
+    let ziel = null;
+    fuellZaehler = 0; antwortDa = false; botStimme = null;
+    Sprecher.start();
+    const fuellStart = setTimeout(() => fuellsatz("start"), 1200);
+    let fertigGemeldet = false;
+    try {
+      const r = await fetch("/api/chat", {
+        method: "POST", cache: "no-store",
+        headers: { "Content-Type": "application/json", "X-Jarvis": "1" },
+        body: JSON.stringify(gespraech ? { text, gespraech } : { text }),
+      });
+      if (!r.ok || !r.body) { const j = await r.json().catch(() => ({})); hinweis(j.fehler || "Fehler " + r.status, true); zustand("bereit"); return; }
+      const leser = r.body.getReader(), dek = new TextDecoder();
+      let rest = "";
+      for (;;) {
+        const { value, done } = await leser.read();
+        if (done) break;
+        rest += dek.decode(value, { stream: true });
+        let i;
+        while ((i = rest.indexOf("\n")) >= 0) {
+          const zeile = rest.slice(0, i); rest = rest.slice(i + 1);
+          if (!zeile.trim()) continue;
+          let e; try { e = JSON.parse(zeile); } catch (x) { continue; }
+          if (e.t === "aktion" || (e.t === "mission" && e.phase === "werkzeug")) window.dispatchEvent(new CustomEvent("jarvis-werkzeug", { detail: { name: e.typ || e.werkzeug || "" } }));   // für die Oberflächen (kurzer Lichtimpuls)
+          if (e.t === "gespraech") gespraech = e.id;
+          else if (e.t === "modell") { ort(e.cloud); $("modell").textContent = e.modell; }
+          else if (e.t === "privat") hinweis("Private Daten erkannt (" + e.gruende.join(", ") + "): Antwort kommt von der lokalen KI.");
+          else if (e.t === "delta") { antwortDa = true; clearTimeout(fuellStart); if (!ziel) ziel = blase("assistant", ""); ziel.textContent += e.text; $("nachrichten").scrollTop = $("nachrichten").scrollHeight; Sprecher.delta(e.text); }
+          else if (e.t === "aktion") { if (e.typ === "suche") fuellsatz(e.treffer ? "treffer" : "suche"); aktion(e); }
+          else if (e.t === "mission") { if (e.phase === "werkzeug") fuellsatz(e.werkzeug === "websuche" ? "suche" : "werkzeug"); mission(e); }
+          if (e.t === "bot") window.dispatchEvent(new CustomEvent("jarvis-bot", { detail: { id: e.id, phase: e.phase, ok: e.ok } }));   // kreisende Bots
+          if (e.t === "bot" && e.phase === "start" && e.sprache && /^[a-z]{2}-[A-Z]{2}$/.test(e.sprache)) {
+            botStimme = { sprache: e.sprache, stimme: e.stimme || "" };
+            if (Sprecher.aktiv || werte.stimme === "browser") { Sprecher.start(); }
+          }
+          if (e.t === "bot" && e.phase === "start" && (fuellsatz("bot") || true)) hinweis("Bot " + e.name + " arbeitet (" + (e.cloud ? "Cloud" : "lokal") + ", " + e.modell + ") …", false, "bot");
+          else if (e.t === "bot" && e.phase === "ende") hinweis("Bot " + e.name + (e.ok ? " fertig" : " mit Fehler") + " nach " + e.dauer + " s", !e.ok, "bot");
+          else if (e.t === "fehler") { hinweis(e.text, true); fertigGemeldet = true; Sprecher.fertig = true; zustand("bereit"); }
+          else if (e.t === "fertig") { fertigGemeldet = true; vorlesen(e.text, e.index); }
+        }
+      }
+    } catch (x) {
+      hinweis("Verbindung zum Server unterbrochen.", true);
+    } finally {
+      clearTimeout(fuellStart); antwortDa = true;
+      if (!fertigGemeldet) zustand("bereit");
+      laeuft = false; $("senden").disabled = false; liste();
+    }
+  }
+
+  window.JarvisChat = { blase, hinweis, senden, laeuft: () => laeuft, gespraech: () => gespraech, werte: () => werte, vorlesen: (t) => browserStimme(t, true) };
+
+  document.addEventListener("DOMContentLoaded", async () => {
+    const ws = await J.api("/api/einstellungen");
+    if (ws.werte) { werte = ws.werte; $("titel").textContent = werte.name; }
+    const fs = await J.api("/api/fuellsaetze");
+    if (fs.ok) fuell = { an: fs.an, saetze: fs.saetze || {} };
+    const m = await J.api("/api/ki/modelle");
+    if (m.ok) { ort(m.orte[m.anbieter] === "cloud"); $("modell").textContent = m.modell || (m.liste[m.anbieter].modelle[0] || "kein Modell"); }
+    $("eingabe").addEventListener("submit", (ev) => { ev.preventDefault(); const t = $("text").value.trim(); if (t) { $("text").value = ""; senden(t); } });
+    $("text").addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); $("eingabe").requestSubmit(); } });
+    $("neu").addEventListener("click", () => { gespraech = null; $("nachrichten").replaceChildren(); liste(); $("text").focus(); });
+    liste();
+  });
+})();

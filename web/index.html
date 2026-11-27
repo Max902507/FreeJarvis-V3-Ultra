@@ -1,0 +1,86 @@
+<!doctype html>
+<!-- Project FreeJarvis · © Max Kröner · Lizenz: PolyForm Noncommercial 1.0.0 (siehe LICENSE) -->
+<html lang="de" data-schema="dunkel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project FreeJarvis</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#05080e">
+<link rel="icon" href="/symbole/jarvis-192.png">
+<link rel="apple-touch-icon" href="/symbole/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Jarvis">
+<link rel="stylesheet" href="/kern/design.css">
+<link rel="stylesheet" href="/kern/chat.css">
+<link rel="stylesheet" href="/app/zentrale.css">
+<script src="/kern/jarvis.js" defer></script>
+<script src="/app/shell.js" defer></script>
+<script src="/app/orb.js" defer></script>
+<script src="/app/formen.js" defer></script>
+<script src="/app/bots-umlauf.js" defer></script>
+<script src="/app/themen-liste.js" defer></script>
+<script src="/app/buehne.js" defer></script>
+<script src="/kern/chat.js" defer></script>
+<script src="/app/stimme.js" defer></script>
+<script src="/app/widgets.js" defer></script>
+<script src="/kern/gesten.js" defer></script>
+<script src="/kern/sinne.js" defer></script>
+</head>
+<body class="zentrale">
+<canvas id="kern" aria-hidden="true"></canvas>
+
+<header class="oben glas">
+  <div class="marke">
+    <div class="ring klein" aria-hidden="true"></div>
+    <strong id="titel">FreeJarvis</strong>
+  </div>
+  <span id="ort" class="abzeichen" title="Wohin gehen deine Nachrichten?">…</span>
+  <label class="modellwahl" title="KI und Modell">
+    <select id="modellwahl" aria-label="KI und Modell"></select>
+  </label>
+  <span id="modell" class="leise versteckt"></span>
+  <span id="zustand" class="zustand leise" aria-live="polite">Bereit</span>
+  <span class="werkzeuge">
+    <button type="button" class="knopf klein" id="k-kamera" hidden title="Kamera: ein Foto ansehen" aria-label="Kamera"><svg class="ic" aria-hidden="true"><use href="/symbole/icons.svg#kamera"/></svg></button>
+    <button type="button" class="knopf klein" id="k-bildschirm" hidden title="Bildschirm: ein Foto ansehen" aria-label="Bildschirm"><svg class="ic" aria-hidden="true"><use href="/symbole/icons.svg#bildschirm"/></svg></button>
+    <label class="leise" id="k-objekte-l" hidden><input type="checkbox" id="k-objekte"> Objekte</label>
+    <button type="button" class="knopf klein" id="k-gesicht" hidden title="Gesicht: wer sitzt vor der Kamera?" aria-label="Gesicht"><svg class="ic" aria-hidden="true"><use href="/symbole/icons.svg#gesicht"/></svg></button>
+    <button type="button" class="knopf klein" id="k-gesten" hidden title="Gestensteuerung an/aus" aria-label="Gesten"><svg class="ic" aria-hidden="true"><use href="/symbole/icons.svg#hand"/></svg></button>
+  </span>
+</header>
+
+<nav class="schiene glas" aria-label="Bereiche">
+  <button type="button" data-ziel="chat" class="aktiv" title="Chat"><svg class="ic" aria-hidden="true"><use href="/symbole/icons.svg#chat"/></svg><span>Chat</span></button>
+  <button type="button" data-ziel="gespraeche" title="Gespräche"><svg class="ic" aria-hidden="true"><use href="/symbole/icons.svg#verlauf"/></svg><span>Gespräche</span></button>
+  <a href="/gehirn.html" class="nav" title="Gehirn: Gedächtnis, Bots, Missionen"><svg class="ic" aria-hidden="true"><use href="/symbole/icons.svg#gehirn"/></svg><span>Gehirn</span></a>
+  <a href="/studio.html" class="nav" title="Workflow-Studio"><svg class="ic" aria-hidden="true"><use href="/symbole/icons.svg#studio"/></svg><span>Studio</span></a>
+  <a href="/welt.html" class="nav" title="Weltkarte und Nachrichten"><svg class="ic" aria-hidden="true"><use href="/symbole/icons.svg#welt"/></svg><span>Welt</span></a>
+  <a href="/einstellungen.html" class="unten" title="Einstellungen"><svg class="ic" aria-hidden="true"><use href="/symbole/icons.svg#einstellungen"/></svg><span>Einstellungen</span></a>
+</nav>
+
+<aside id="widgets" class="widgets" aria-label="Widgets"></aside>
+
+<main class="buehne">
+  <div id="live" class="live" aria-live="polite"></div>
+  <div id="untertitel" class="untertitel"></div>
+</main>
+
+<aside id="schublade" class="schublade glas" hidden>
+  <div class="zeile"><strong>Gespräche</strong><button id="neu" class="knopf klein" type="button">+ Neu</button></div>
+  <nav id="liste" aria-label="Gespräche"></nav>
+</aside>
+
+<section id="chat-panel" class="chat-panel glas" aria-label="Chat">
+  <section id="twitch" class="twitch" hidden></section>
+  <section id="nachrichten" aria-live="polite"></section>
+  <form id="eingabe" class="eingabe" autocomplete="off">
+    <button type="button" id="mikro" class="knopf rund" title="Mikrofon" aria-label="Mikrofon"><svg class="ic" aria-hidden="true"><use href="/symbole/icons.svg#mikro"/></svg></button>
+    <textarea id="text" rows="1" maxlength="6000" placeholder="Schreib oder sprich mit Jarvis …" aria-label="Nachricht"></textarea>
+    <button class="knopf" type="submit" id="senden">Senden</button>
+  </form>
+</section>
+
+<footer class="fuss"><span>Project FreeJarvis · © Max Kröner</span><a href="/lizenz.html">Lizenz</a></footer>
+</body>
+</html>

@@ -1,0 +1,522 @@
+# Project FreeJarvis · © Max Kröner · Lizenz: PolyForm Noncommercial 1.0.0 (siehe LICENSE)
+"""Modul chat: Gespräche mit Jarvis.
+
+Der Verlauf liegt auf dem Server (daten/gespraeche/), nicht im Browser. Jede Nachricht trägt, wo sie war:
+  ort = "lokal"  -> hat PC und Heimnetz nie verlassen
+  ort = "cloud"  -> wurde an eine Cloud-KI geschickt bzw. kam von ihr
+Eine Cloud-KI bekommt als Verlauf nur Nachrichten mit ort = "cloud". Lokale Gespräche, von der Privat-Weiche
+umgeleitete Nachrichten und Befehle ohne KI bleiben also auf dem PC, auch wenn man später zu Claude wechselt.
+(2.1 hat das mit Prüfsummen über den Browser-Verlauf gelöst. Jetzt entscheidet allein der Server.)
+
+Ablauf einer Nachricht:
+  1. Befehle ohne KI: Merk dir / Vergiss, Home Assistant
+  2. Bot direkt angesprochen (@Name): der Bot antwortet
+  3. Strikt lokal: Cloud-Anbieter wird durch lokale KI ersetzt oder es wird nichts gesendet
+  4. Privat-Weiche: private Daten -> lokale KI, sonst nichts senden
+  5. Befehle: PC, Timer, Webseite, Wetter, System, Briefing, Routinen (Sparmodus: Antwort ohne KI)
+  6. Kostenlimit
+  7. KI fragen (mit Websuche, wenn an), Antwort als Strom, Verbrauch buchen
+     danach: [suche: …] einmal suchen und neu fragen, [pc: …] bis zu 4 Schritte, [merken: …], [bot: …] abgeben
+Fremder Text (Suchtreffer, Dateiinhalte) macht die Runde „fremd“: Danach braucht jede PC-Aktion eine Freigabe.
+"""
+import datetime
+import os
+import re
+import threading
+import uuid
+
+from jarvis.ki import anbieter, privat, prompt
+from jarvis.ki.filter import Filter
+from jarvis.kern import dateien, protokoll
+from jarvis.kern.einstellungen import Option
+from jarvis.kern.http import Abgebrochen, JarvisFehler
+from jarvis.module.pc import beschreibung as pc_beschreibung
+
+NAME = "chat"
+TITEL = "Chat"
+OPTIONEN = [
+    Option("chat_speichern", "bool", True, "datenschutz", "Gespräche speichern",
+           "Aus: Gespräche liegen nur im Arbeitsspeicher und sind nach einem Neustart weg."),
+]
+ID_RE = re.compile(r"^[0-9a-f]{32}$")
+FAEHIGKEIT_RE = re.compile(r"^\s*(?:fähigkeit|faehigkeit|skill)\s*:\s*(.+)$", re.I | re.S)
+MISSION_RE = re.compile(r"^\s*(?:mission|auftrag)\s*:\s*(.+)$", re.I | re.S)
+MAX_TEXT = 6000
+MAX_NACHRICHTEN = 400
+
+
+class Gespraeche(object):
+    def __init__(self, app):
+        self.app = app
+        self.ordner = os.path.join(app.daten, "gespraeche")
+        self.fluechtig = {}
+        self.sperre = threading.RLock()
+
+    def _speichern_an(self):
+        return self.app.einstellungen.wert("chat_speichern")
+
+    def _pfad(self, gid):
+        if not ID_RE.match(gid or ""):
+            raise JarvisFehler(400, "Ungültige Gesprächs-Kennung.")
+        return os.path.join(self.ordner, gid + ".json")
+
+    def laden(self, gid):
+        with self.sperre:
+            if gid in self.fluechtig:
+                return self.fluechtig[gid]
+            d = dateien.json_lesen(self._pfad(gid), None, protokoll.fehler)
+            if not isinstance(d, dict) or not isinstance(d.get("nachrichten"), list):
+                return None
+            return d
+
+    def neu(self):
+        jetzt = datetime.datetime.now().isoformat(timespec="seconds")
+        return {"id": uuid.uuid4().hex, "titel": "", "erstellt": jetzt, "nachrichten": []}
+
+    def speichern(self, g):
+        g["nachrichten"] = g["nachrichten"][-MAX_NACHRICHTEN:]
+        g["geaendert"] = datetime.datetime.now().isoformat(timespec="seconds")
+        with self.sperre:
+            if self._speichern_an():
+                self.fluechtig.pop(g["id"], None)
+                os.makedirs(self.ordner, exist_ok=True)
+                dateien.json_schreiben(self._pfad(g["id"]), g)
+            else:
+                self.fluechtig[g["id"]] = g
+
+    def liste(self):
+        out = []
+        with self.sperre:
+            namen = os.listdir(self.ordner) if os.path.isdir(self.ordner) else []
+            for n in namen:
+                gid = n[:-5]
+                if n.endswith(".json") and ID_RE.match(gid):
+                    g = self.laden(gid)
+                    if g:
+                        out.append({"id": gid, "titel": g.get("titel", ""), "geaendert": g.get("geaendert", "")})
+            for g in self.fluechtig.values():
+                out.append({"id": g["id"], "titel": g.get("titel", ""), "geaendert": g.get("geaendert", "")})
+        return sorted(out, key=lambda x: x["geaendert"], reverse=True)
+
+    def loeschen(self, gid):
+        with self.sperre:
+            self.fluechtig.pop(gid, None)
+            try:
+                os.remove(self._pfad(gid))
+                return True
+            except FileNotFoundError:
+                return False
+
+
+def nachricht(rolle, text, ort="lokal", **extra):
+    m = {"rolle": rolle, "text": text, "zeit": datetime.datetime.now().isoformat(timespec="seconds"), "ort": ort}
+    m.update(extra)
+    return m
+
+
+def einrichten(app):
+    gs = Gespraeche(app)
+    app.dienste["gespraeche"] = gs
+
+    def chat(a):
+        text = a.daten.get("text")
+        if not isinstance(text, str) or not text.strip():
+            raise JarvisFehler(400, "Leere Nachricht.")
+        text = text.strip()
+        if len(text) > MAX_TEXT:
+            raise JarvisFehler(400, "Nachricht zu lang (höchstens %d Zeichen)." % MAX_TEXT)
+        gid = a.daten.get("gespraech")
+        g = None
+        if gid is not None:
+            if not isinstance(gid, str):
+                raise JarvisFehler(400, "Ungültige Gesprächs-Kennung.")
+            g = gs.laden(gid)
+            if g is None:
+                raise JarvisFehler(404, "Gespräch nicht gefunden.")
+        g = g or gs.neu()
+        erzwingen = a.daten.get("erzwingen_cloud") is True
+        senden = a.strom()
+        try:
+            gespraech_fuehren(app, gs, g, text, erzwingen, senden)
+        except Abgebrochen:
+            pass
+        return None
+
+    def verlauf(a):
+        g = gs.laden(a.query.get("id") or "")
+        if g is None:
+            raise JarvisFehler(404, "Gespräch nicht gefunden.")
+        return {"ok": True, "gespraech": g}
+
+    def loeschen(a):
+        if a.daten.get("alle") is True:
+            n = sum(1 for e in gs.liste() if gs.loeschen(e["id"]))
+            return {"ok": True, "geloescht": n}
+        gid = a.daten.get("id")
+        if not isinstance(gid, str):
+            raise JarvisFehler(400, "Ungültige Gesprächs-Kennung.")
+        return {"ok": True, "geloescht": int(gs.loeschen(gid))}
+
+    app.route("POST", "/api/chat", chat)
+    app.route("GET", "/api/chat/gespraeche", lambda a: {"ok": True, "gespraeche": gs.liste()})
+    app.route("GET", "/api/chat/verlauf", verlauf)
+    app.route("POST", "/api/chat/loeschen", loeschen)
+    app.dienste["vorwaerm_prompt"] = lambda s: lokaler_prompt(app, s)
+
+
+def lokaler_prompt(app, s):
+    """Die Anweisungen, die eine gewöhnliche lokale Nachricht bekommt – genauso gebaut wie in gespraech_fuehren.
+    Das Vorwärmen schickt sie einmal an Ollama. Ollama merkt sich den Anfang, und die erste echte Frage muss ihn
+    nicht mehr lesen (gemessen: erstes Wort nach 0,2 statt 2,9 s)."""
+    ged, team, pc, suche = (app.dienste.get(k) for k in ("gedaechtnis", "bots", "pc", "websuche"))
+    mem = ged.text(1500 if s.get("sparmodus") else 4000) if ged else ""
+    sichtbar = [b for b in (team.aktive() if team else []) if not team.ist_cloud(s, b)]
+    art = "marke" if suche and suche.searx_an(s) else ""
+    return prompt.system(s, mem, [], team=sichtbar, delegieren=bool(s.get("bot_delegieren")), suche=art,
+                         pc_text=pc.prompt(s) if pc and s.get("pc_an") else "")
+
+
+def gespraech_fuehren(app, gs, g, text, erzwingen, senden):
+    s = app.einstellungen.alle()
+    kosten = app.dienste.get("kosten")
+    ged = app.dienste.get("gedaechtnis")
+    team = app.dienste.get("bots")
+    befehle = app.dienste.get("befehle")
+    ha = app.dienste.get("homeassistant")
+    pc = app.dienste.get("pc")
+    suche = app.dienste.get("websuche")
+    n = 8 if s.get("sparmodus") else 20
+    vorher = list(g["nachrichten"])
+    frage = nachricht("user", text)
+    g["nachrichten"].append(frage)
+    if not g.get("titel"):
+        g["titel"] = text[:60]
+    senden({"t": "gespraech", "id": g["id"], "titel": g["titel"]})
+
+    def fertig_ohne_ki(antwort):
+        g["nachrichten"].append(nachricht("assistant", antwort, ohne_ki=True))
+        gs.speichern(g)
+        senden({"t": "delta", "text": antwort})
+        senden({"t": "fertig", "text": antwort, "index": len(g["nachrichten"]) - 1})
+
+    def abbruch(meldung, **extra):
+        gs.speichern(g)
+        senden(dict({"t": "fehler", "text": meldung}, **extra))
+
+    # 1. Befehle ohne KI: Gedächtnis
+    if ged:
+        b = ged.befehl(text)
+        if b:
+            senden(b[1])
+            return fertig_ohne_ki(b[0])
+
+    # 1b. Home Assistant: "Schalte das Licht an" läuft direkt, ohne KI. Die KI selbst kann nichts schalten.
+    if ha:
+        h = ha.befehl(text, s)
+        if h:
+            senden({"t": "aktion", "typ": "ha", "ok": h[0], "text": "Home Assistant", "info": h[1]})
+            return fertig_ohne_ki(h[1])
+
+    # 1c. Mission: "Mission: …" oder "Auftrag: …" arbeitet Jarvis als Agent mit Werkzeugen ab (eigene Weiche drin)
+    missionen = app.dienste.get("missionen")
+    faehigkeiten = app.dienste.get("faehigkeiten")
+    mm = MISSION_RE.match(text) if missionen else None
+    fm = FAEHIGKEIT_RE.match(text) if faehigkeiten and missionen else None
+    if fm:
+        f, zusatz = faehigkeiten.finden(fm.group(1))
+        if f is None:
+            namen = ", ".join(x["name"] for x in faehigkeiten.alle()) or "noch keine"
+            return fertig_ohne_ki("Diese Fähigkeit kenne ich nicht. Gespeichert: %s." % namen)
+    if mm or fm:
+        try:
+            if fm:
+                status, zusammenfassung, mcloud = faehigkeiten.ausfuehren(f, zusatz, senden, erzwingen)
+            else:
+                status, zusammenfassung, mcloud = missionen.fuehren(mm.group(1).strip(), senden, erzwingen)
+        finally:
+            gs.speichern(g)
+        if mcloud:
+            frage["ort"] = "cloud"
+        if status != "fehler":
+            g["nachrichten"].append(nachricht("assistant", zusammenfassung, "cloud" if mcloud else "lokal", mission=status))
+            gs.speichern(g)
+            senden({"t": "delta", "text": zusammenfassung})
+            senden({"t": "fertig", "text": zusammenfassung, "index": len(g["nachrichten"]) - 1})
+        return
+
+    # 2. Bot direkt angesprochen (@Name, "Name, ...", Stichwort): der Bot antwortet selbst
+    if team:
+        bot, aufgabe = team.finden(text)
+        if bot:
+            ziel_cloud = team.ist_cloud(s, bot)
+            bisher = [m for m in vorher if m.get("ort") == "cloud"] if ziel_cloud else vorher
+            msgs = prompt.verlauf(bisher + [nachricht("user", aufgabe)], n=n)
+            frage["bot"] = bot["name"]
+            bm = MISSION_RE.match(aufgabe) if missionen else None
+            if bm and bot.get("art") != "bild":
+                # "@Bot Mission: …": der Bot arbeitet als Agent mit SEINER KI und NUR seinen Werkzeugen
+                try:
+                    status, res, bcloud = missionen.fuehren(bm.group(1).strip(), senden, erzwingen, bot=bot)
+                finally:
+                    gs.speichern(g)
+                if status == "fehler":
+                    res = None
+                else:
+                    senden({"t": "delta", "text": res})
+            else:
+                res, bcloud = team.arbeiten(s, bot, aufgabe, msgs, senden, strom=True, erzwingen=erzwingen, wie="direkt")
+            if bcloud:
+                frage["ort"] = "cloud"
+            if res:
+                g["nachrichten"].append(nachricht("assistant", res, "cloud" if bcloud else "lokal", bot=bot["name"]))
+            gs.speichern(g)
+            if res:
+                senden({"t": "fertig", "text": res, "index": len(g["nachrichten"]) - 1})
+            return
+
+    # 3. Strikt lokal
+    a, modell = anbieter.modell_waehlen(s)
+    if s.get("strikt_lokal") and anbieter.ist_cloud(s, a):
+        a, modell = "ollama", anbieter.lokales_modell(s)
+        if not modell:
+            return abbruch("Strikt lokal ist an, aber keine lokale KI erreichbar. Es wurde nichts gesendet.")
+
+    # 4. Privat-Weiche
+    gruende = []
+    if anbieter.ist_cloud(s, a) and s.get("privat_weiche") and not erzwingen:
+        gruende = privat.erkennen(text, s.get("privat_woerter"))
+        if gruende:
+            frage["privat"] = True
+            lm = anbieter.lokales_modell(s)
+            if not lm:
+                return abbruch("Private Daten erkannt (%s). Die lokale KI ist nicht erreichbar, deshalb habe ich nichts "
+                               "an die Cloud geschickt." % ", ".join(gruende), privat=gruende)
+            a, modell = "ollama", lm
+            senden({"t": "privat", "weiter": "lokal", "gruende": gruende, "modell": lm})
+    cloud = anbieter.ist_cloud(s, a)
+
+    # 5. Befehle (PC, Timer, Webseite, Wetter, System, Briefing, Routinen)
+    zustand = {"rein_cloud": cloud, "fremd": False}  # fremd: in dieser Runde kam Text von außen (Suche, Datei)
+    pcb = pc.befehl(text, s) if pc else None
+    pc_kontext = []
+    if pcb:
+        ergebnis = pc.aktion(s, pcb[0], pcb[1], "", senden, cloud)
+        if pcb[0] in ("liste", "lesen") and ergebnis.startswith("ERFOLGREICH"):
+            zustand["fremd"] = True
+        pc_kontext.append("PC-AKTION (%s): %s\nBestätige kurz oder gib das Ergebnis wieder. Löse keine weitere Aktion aus."
+                          % (pcb[0], ergebnis))
+    erg = befehle.erkennen(text, s, ohne_webseite=bool(pcb)) if befehle else None
+    for aktion in (erg.aktionen if erg else []):
+        senden(aktion)
+    if erg is not None and erg.fremd:
+        zustand["fremd"] = True                       # Schlagzeilen/Videotitel: danach PC nur mit Klick
+    if erg and erg.direkt:
+        return fertig_ohne_ki(erg.direkt)
+    if erg and erg.kurz and not pcb and len(text) <= 90 and s.get("sparmodus"):
+        # Sparmodus: Ein reiner Befehl braucht keine KI-Bestätigung. Spart in der Cloud Geld und ist lokal schneller
+        # und verlässlicher (kleine Modelle formulieren Bestätigungen oft schief).
+        return fertig_ohne_ki(erg.kurz)
+    if not modell:
+        if erg and erg.kurz:
+            return fertig_ohne_ki(erg.kurz)          # keine KI erreichbar, der Befehl ist aber erledigt
+        return abbruch({
+            "ollama": "Kein Ollama-Modell gefunden. Läuft Ollama und ist ein Modell installiert? (ollama pull llama3.2)",
+            "claude": "Kein Claude-Modell verfügbar. Ist der Schlüssel in den Einstellungen eingetragen?",
+            "openai": "Kein Modell verfügbar. Sind Basis-Adresse und Schlüssel eingetragen?",
+            "gemini": "Kein Gemini-Modell verfügbar. Ist der Gemini-Schlüssel eingetragen?"}[a])
+
+    # 6. Kostenlimit
+    if cloud and kosten:
+        grund = kosten.sperre_grund(a, modell)
+        if grund:
+            return abbruch(grund)
+
+    # 7. KI fragen
+    bisher = [m for m in vorher if m.get("ort") == "cloud"] if cloud else vorher
+    msgs = prompt.verlauf(bisher + [frage], n=n)
+    mem_ok = (not cloud) or bool(s.get("gedaechtnis_cloud"))
+    mem = (ged.text(1500 if s.get("sparmodus") else 4000) if ged else "") if mem_ok else None
+    sichtbar = team.aktive() if team else []
+    if not cloud:                                    # lokal: Cloud-Bots tauchen im Team-Hinweis gar nicht erst auf
+        sichtbar = [b for b in sichtbar if not team.ist_cloud(s, b)]
+    kontext = (list(erg.kontext) if erg else []) + pc_kontext
+    s["_maxtok"] = 2500 if s.get("pc_an") and s.get("pc_schreiben") else prompt.MAXTOK.get(s.get("antwortlaenge"), 600)
+    senden({"t": "modell", "anbieter": a, "modell": modell, "cloud": cloud})
+    if cloud:
+        frage["ort"] = "cloud"
+    frage.update(anbieter=a, modell=modell)
+    teile = []
+
+    # Websuche: Claude-eigene Suche oder SearXNG. Bei privaten Nachrichten gar nicht (keine Suchbegriffe ins Netz).
+    searx = bool(suche and suche.searx_an(s) and not gruende)
+    s["_claude_websuche"] = bool(suche and suche.claude_an(s, a) and not gruende)
+    gesucht = False
+
+    def suchen(begriff):
+        txt, fremd = suche.kontext(s, begriff, senden)
+        if fremd:
+            zustand["fremd"] = True
+        return txt
+    begriff = suche.direkt_gemeint(text) if searx and not (erg and erg.aktionen) else ""
+    if begriff:
+        kontext.append(suchen(begriff))
+        gesucht = True
+    pc_an = bool(pc and s.get("pc_an"))
+
+    def frage_ki(system, filt):
+        """Fragt die KI, reicht die Antwort durch, bucht den Verbrauch. Gibt den Fehlertext oder '' zurück."""
+        z, eigene, gen = {}, [], None
+        try:
+            gen = anbieter.stream(s, a, modell, system, msgs, z, senden)
+            for stueck in gen:
+                out = filt(stueck)
+                if out:
+                    eigene.append(out)
+                    senden({"t": "delta", "text": out})
+            out = filt("", ende=True)
+            if out:
+                eigene.append(out)
+                senden({"t": "delta", "text": out})
+            return ""
+        except anbieter.KIFehler as e:
+            return str(e)
+        finally:
+            if gen is not None:
+                gen.close()
+            teile.extend(eigene)
+            if not z.get("ein") and not z.get("aus"):
+                z.update(ein=int((len(system) + sum(len(m["content"]) for m in msgs)) / 3.5),
+                         aus=int(len("".join(eigene)) / 3.5), geschaetzt=True)
+            if kosten:
+                try:
+                    kosten.buchen(a, modell, z, cloud)
+                except OSError as e:
+                    protokoll.fehler("Kosten konnten nicht gespeichert werden: %s" % e)
+
+    def sichern(unvollstaendig=False):
+        antwort = "".join(teile).strip()
+        if antwort:
+            g["nachrichten"].append(nachricht("assistant", antwort, "cloud" if zustand["rein_cloud"] else "lokal",
+                                              anbieter=a, modell=modell, unvollstaendig=unvollstaendig))
+        gs.speichern(g)
+        return antwort
+
+    def luecke():
+        if teile and not "".join(teile).endswith((" ", "\n")):
+            teile.append(" ")
+            senden({"t": "delta", "text": " "})
+
+    def sagen(t):
+        teile.append(t)
+        senden({"t": "delta", "text": t})
+
+    def system_fuer(extra=(), pc_weiter=True, mit_team=True, darf_suchen=True):
+        art = "claude" if s.get("_claude_websuche") and darf_suchen else ("marke" if searx and darf_suchen and not gesucht else "")
+        return prompt.system(s, mem, kontext + list(extra), team=sichtbar if mit_team else (),
+                             delegieren=bool(s.get("bot_delegieren")) and mit_team, suche=art,
+                             pc_text=pc.prompt(s) if pc_an and pc_weiter and not pcb else "")
+
+    filt = Filter()
+    try:
+        fehler = frage_ki(system_fuer(), filt)
+        # Die KI hat selbst eine Suche angefordert ([suche: …]): einmal suchen, dann neu fragen
+        if not fehler and filt.gesammelt["suche"] and searx and not gesucht:
+            kontext.append(suchen(filt.gesammelt["suche"][0]))
+            gesucht = True
+            luecke()
+            filt = Filter()
+            fehler = frage_ki(system_fuer(), filt)
+    except Abgebrochen:
+        sichern(True)
+        raise
+    if fehler:
+        sichern(True)
+        return senden({"t": "fehler", "text": fehler})
+
+    # PC-Steuerung: Die KI hat eine Aktion verlangt ([pc: aktion | ziel | inhalt]). Höchstens 4 Schritte, jede Aktion
+    # pro Runde nur einmal (sonst Endlosschleifen bei manchen Modellen, Meldung aus der Community zu 2.1).
+    schritt, verlauf, getan = 0, [], set()
+    s_ohne_suche = dict(s, _claude_websuche=False)
+    while filt.gesammelt["pc"] and pc_an and schritt < 4:
+        schritt += 1
+        ak, ziel, inhalt = filt.gesammelt["pc"][0]
+        schluessel = (ak.strip().lower(), ziel.strip().lower(), inhalt.strip())
+        doppelt = schluessel in getan
+        getan.add(schluessel)
+        if doppelt:
+            verlauf.append("HINWEIS: Die Aktion (%s) wurde in dieser Runde bereits ausgeführt. Sie wird nicht wiederholt."
+                           % pc_beschreibung(ak, ziel))
+        else:
+            try:
+                ergebnis = pc.aktion(s, ak, ziel, inhalt, senden, cloud, fremd=zustand["fremd"])
+            except Abgebrochen:
+                sichern(True)
+                raise
+            if ak.strip().lower() in ("liste", "lesen") and ergebnis.startswith("ERFOLGREICH"):
+                zustand["fremd"] = True
+            verlauf.append("ERGEBNIS DER PC-AKTION %d (%s):\n%s" % (schritt, pc_beschreibung(ak, ziel), ergebnis))
+        weiter = schritt < 4 and not doppelt
+        extra = "\n\n".join(verlauf) + ("\n\nAntworte dem Nutzer jetzt auf Grundlage dieses Ergebnisses. Eine weitere Aktion "
+                                         "nur, wenn sie etwas anderes tut als die bisherigen." if weiter else
+                                         "\n\nAntworte jetzt, keine weitere Aktion.")
+        luecke()
+        filt = Filter()
+        s_alt, s = s, s_ohne_suche
+        try:
+            fehler = frage_ki(system_fuer([extra], pc_weiter=weiter, mit_team=False, darf_suchen=False), filt)
+        except Abgebrochen:
+            sichern(True)
+            raise
+        finally:
+            s = s_alt
+        if fehler:
+            sichern(True)
+            return senden({"t": "fehler", "text": fehler})
+        if not weiter:
+            break
+
+    if s.get("auto_merken") and mem_ok and ged:
+        for m in filt.gesammelt["merken"][:2]:
+            ged.lernen(m, s.get("lern_modus") or "vorschlag", senden)
+
+    # 8. Delegation: Jarvis gibt eine Aufgabe an einen Bot ab ([bot: Name | Aufgabe])
+    if filt.gesammelt["bot"] and s.get("bot_delegieren") and team:
+        bname, aufgabe = filt.gesammelt["bot"][0]
+        bot = team.nach_name(bname)
+        luecke()
+        if not bot:
+            sagen("Den Bot %s gibt es nicht." % bname[:40])
+        elif not cloud and team.ist_cloud(s, bot):
+            # Ein lokales Gespräch kann Gedächtnis und lokalen Verlauf enthalten. Was davon in der Aufgabe steht,
+            # ginge mit in die Cloud. Deshalb gibt Jarvis lokal nichts selbst an einen Cloud-Bot ab.
+            sagen("Das wäre eine Aufgabe für %s, aber %s arbeitet in der Cloud. Aus einem lokalen Gespräch gebe ich "
+                  "nichts selbst dorthin ab. Wenn du willst, sprich ihn direkt an: @%s und die Aufgabe."
+                  % (bot["name"], bot["name"], bot["name"]))
+        else:
+            spar = bool(s.get("sparmodus"))
+            try:
+                res, bcloud = team.arbeiten(s, bot, aufgabe, [{"role": "user", "content": aufgabe}], senden, strom=spar,
+                                            erzwingen=erzwingen, muss_lokal=bool(gruende), wie="delegiert")
+                if bot.get("art") == "suche":
+                    zustand["fremd"] = True           # das Ergebnis stützt sich auf Webseiten: danach PC nur mit Klick
+            except Abgebrochen:
+                sichern(True)
+                raise
+            if not bcloud:
+                zustand["rein_cloud"] = False         # ein lokaler Bot hat mitgeschrieben: die Antwort bleibt lokal
+            if spar:
+                if res:
+                    teile.append(res)                 # wurde schon gestreamt
+            else:
+                if res:
+                    extra = ("ERGEBNIS VON BOT %s (Aufgabe: %s):\n%s\n\nGib dem Nutzer jetzt die Antwort in deinen Worten "
+                             "weiter und erwähne kurz, dass %s das erledigt hat. Erfinde nichts dazu."
+                             % (bot["name"], aufgabe, res[:6000], bot["name"]))
+                else:
+                    extra = ("Der Bot %s konnte die Aufgabe nicht erledigen (Fehler). Sag das ehrlich und biete an, "
+                             "es selbst zu versuchen." % bot["name"])
+                fehler = frage_ki(prompt.system(s, mem, kontext + [extra]), Filter())
+                if fehler and res:
+                    sagen(res)
+    antwort = sichern()
+    senden({"t": "fertig", "text": antwort, "index": len(g["nachrichten"]) - 1})

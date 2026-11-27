@@ -1,0 +1,16 @@
+/* Project FreeJarvis · © Max Kröner · Lizenz: PolyForm Noncommercial 1.0.0 (siehe LICENSE) */
+/* Project FreeJarvis · Kopplungsseite */
+.koppeln-seite { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
+.koppeln-seite .karte { width: 100%; max-width: 440px; padding: 28px 22px; border-radius: var(--radius); display: grid; gap: 12px; }
+.koppeln-seite .ring { margin: 0 auto 4px; }
+.koppeln-seite h1 { text-align: center; margin: 0; }
+.koppeln-seite form { display: grid; gap: 8px; }
+.koppeln-seite #code { font-size: 24px; letter-spacing: .12em; text-align: center; text-transform: uppercase; }
+.koppeln-seite .gut { color: var(--gut); }
+.koppeln-seite .fehler { color: var(--gefahr); }
+.koppeln-seite details { margin-top: 8px; font-size: 14px; }
+.koppeln-seite summary { cursor: pointer; color: var(--akzent-glanz); }
+.koppeln-seite a.knopf { text-align: center; text-decoration: none; }
+
+.schritt2 { border: 1px solid var(--warn); border-radius: 12px; padding: 10px 14px; margin: 10px 0; }
+.schritt2 h2 { font-size: 16px; color: var(--warn); margin-bottom: 4px; }
