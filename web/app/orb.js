@@ -120,7 +120,7 @@
     window.JarvisOrbit = { x: cx, y: cy, r: R * 1.5 };
 
     // Maus: weich folgen, Neigung der Kugel
-    M.an += (((performance.now() - M.zuletzt) < 2500 ? 1 : 0) - M.an) * k(3);
+    M.an += (((document.documentElement.dataset.maus !== "aus" && performance.now() - M.zuletzt < 2500) ? 1 : 0) - M.an) * k(3);
     M.sx += (M.x - M.sx) * k(10); M.sy += (M.y - M.sy) * k(10);
     const zielRx = M.an * clamp((M.sy - cy) / (K.hoehe * 0.5), -1, 1) * 0.45;
     const zielRy = M.an * clamp((M.sx - cx) / (K.breite * 0.5), -1, 1) * 0.65;
@@ -344,10 +344,11 @@
   const BLOCK = "button, a, input, select, textarea, .glas, .kachel, .botkarte";
   addEventListener("pointermove", (e) => {
     if (e.target.closest && e.target.closest(BLOCK)) return;
+    if (document.documentElement.dataset.maus === "aus") return;   // Maus-Effekte aus (Issue #4)
     M.x = e.clientX; M.y = e.clientY; M.zuletzt = performance.now();
   }, { passive: true });
   addEventListener("pointerdown", (e) => {
-    if (aus || e.button || (e.target.closest && e.target.closest(BLOCK))) return;
+    if (aus || e.button || document.documentElement.dataset.maus === "aus" || (e.target.closest && e.target.closest(BLOCK))) return;
     M.wellen.push({ x: e.clientX, y: e.clientY, t: 0 }); if (M.wellen.length > 4) M.wellen.shift();
   });
   groesse(); farbeLesen();

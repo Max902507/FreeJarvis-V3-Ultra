@@ -58,6 +58,9 @@ def uebersicht(app, s):
     if s.get("welt_an") and not strikt:
         zeile("Nachrichten & Weltkarte", "welt", "Nachrichten-Feeds, Live-Daten und Kartenkacheln (OpenStreetMap sieht deine "
               "IP und den Kartenausschnitt) kommen aus dem Internet.", True)
+    if s.get("webseite_lesen") is not False and not strikt:
+        zeile("Webseiten lesen", "suche", "Nennst du eine Adresse („Lies mir … vor“) oder braucht eine Mission eine Seite, "
+              "ruft Jarvis sie direkt ab. Die Seite sieht deine Internet-Adresse. Heimnetz-Geräte sind gesperrt.", True)
     if s.get("websuche") and not strikt:
         if s.get("suche_dienst") == "searxng" and s.get("suche_url"):
             zeile("Websuche", "suche", "Suchbegriffe gehen an deine SearXNG-Instanz, die damit Suchmaschinen fragt. "

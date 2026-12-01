@@ -67,7 +67,7 @@
     <div class="unter">Handbuch · Alle Funktionen mit Beispielen</div>
     <img src="bilder/zentrale.jpg" alt="Die Zentrale von Project FreeJarvis">
   </div>
-  <div class="fuss">Version 3.0.0 · Stand November 2026<br>© Max Kröner (irgendwasmitIT) · PolyForm Noncommercial 1.0.0<br>
+  <div class="fuss">Version 3.0.1 · Stand Dezember 2026<br>© Max Kröner (irgendwasmitIT) · PolyForm Noncommercial 1.0.0<br>
     Dein persönlicher KI-Assistent, der auf deinem eigenen PC läuft.</div>
 </section>
 
@@ -147,7 +147,7 @@
   </ul>
   <h3>Erster Start</h3>
   <ol class="schrittliste">
-    <li>Die Datei <code>FreeJarvis-3.0.0.zip</code> in einen Ordner deiner Wahl entpacken.</li>
+    <li>Die Datei <code>FreeJarvis-3.0.1.zip</code> in einen Ordner deiner Wahl entpacken.</li>
     <li><b>Windows:</b> doppelt auf <code>start.bat</code> klicken. <b>Mac/Linux:</b> im Terminal <code>sh start.sh</code>.</li>
     <li>Es öffnet sich ein schwarzes Fenster (das ist Jarvis selbst, bitte offen lassen) und der Browser mit
       <code>http://localhost:5050</code>.</li>
@@ -212,7 +212,9 @@
     <li><b>Mikrofon:</b> „nur auf Knopfdruck“, „nach jeder Antwort“ wieder zuhören oder „immer“. Mit <b>Weckwort</b>
       reagiert Jarvis nur, wenn du „Jarvis“ (bzw. den eingestellten Namen) sagst.</li>
     <li><b>Stimmen:</b> <b>Browser</b> (sofort da), <b>Piper</b> (lokal, sehr gute Qualität, Zusatzprogramm) oder
-      <b>ElevenLabs</b> (Cloud, eigene Stimmen-ID).</li>
+      <b>ElevenLabs</b> (Cloud, eigene Stimmen-ID). Antworten der <b>lokalen</b> KI liest ElevenLabs nur, wenn unter
+      Datenschutz „Lokale Antworten an ElevenLabs“ an ist, sonst die Browser-Stimme. So verlässt ein lokales Gespräch nie den PC.</li>
+    <li><b>Sprache Englisch</b> (Einstellungen → Allgemein): Jarvis hört, spricht und antwortet auf Englisch. Die Oberfläche bleibt Deutsch.</li>
     <li><b>Satzweise vorlesen:</b> Jarvis beginnt nach dem ersten Satz zu sprechen, nicht erst am Ende.</li>
     <li><b>Füllsätze:</b> Während Jarvis sucht oder arbeitet, sagt er kurz, was passiert („Ich schaue im Netz nach“). Die
       Sätze kannst du selbst schreiben. Sie klingen wie die gewählte Stimme, auch mit ElevenLabs.</li>
@@ -361,6 +363,7 @@
     <tr><th>Werkzeug</th><th>Wofür</th></tr>
     <tr><td><code>arbeit_schreiben / arbeit_lesen / arbeit_liste</code></td><td>Dateien im eigenen Arbeitsordner der Mission (immer erlaubt)</td></tr>
     <tr><td><code>websuche</code></td><td>Suche im Web über deine SearXNG-Instanz</td></tr>
+    <tr><td><code>webseite_lesen</code></td><td>eine Webseite abrufen und lesen (nur Internet, nie Heimnetz)</td></tr>
     <tr><td><code>nachrichten</code>, <code>live_daten</code></td><td>Schlagzeilen, Erdbeben, Brände</td></tr>
     <tr><td><code>wetter</code>, <code>systemwerte</code></td><td>Wetter am Wohnort, Zustand des PCs</td></tr>
     <tr><td><code>gedaechtnis_lesen</code></td><td>was Jarvis über dich weiß (nur lokal)</td></tr>
@@ -369,15 +372,15 @@
     <tr><td><code>mail_liste / mail_lesen / mail_entwurf</code></td><td>Mails lesen, Entwürfe speichern (nie senden)</td></tr>
     <tr><td><code>fakten_zeigen / diagramm_zeigen</code></td><td>Fenster mit Kernpunkten oder einem Diagramm</td></tr>
   </table>
-  <h3>Grenzen und Stopp</h3>
-  <p>Unter <b>Einstellungen → Missionen</b> stellst du per Schieberegler ein, wie viele <b>Schritte</b>, <b>Minuten</b>
-    und bei Cloud-KI wie viele <b>Euro</b> eine Mission höchstens verbrauchen darf. Der Knopf <b>Stopp</b> in der
-    Missionskarte beendet sie sofort.</p>
 </section>
 
 <section class="kapitel">
   <div class="seitenkopf">Kapitel 10 · Fortsetzung</div>
-  <h3 style="margin-top:0">Missionen mit einem Bot</h3>
+  <h3 style="margin-top:0">Grenzen und Stopp</h3>
+  <p>Unter <b>Einstellungen → Missionen</b> stellst du per Schieberegler ein, wie viele <b>Schritte</b>, <b>Minuten</b>
+    und bei Cloud-KI wie viele <b>Euro</b> eine Mission höchstens verbrauchen darf. Der Knopf <b>Stopp</b> in der
+    Missionskarte beendet sie sofort.</p>
+  <h3>Missionen mit einem Bot</h3>
   <p>Ein Bot kann eine Mission mit <b>seiner</b> KI und nur <b>seinen</b> Werkzeugen ausführen:</p>
   <p><code>@Coder Mission: Schreib ein Python-Skript, das alle .jpg in einem Ordner nach Datum umbenennt, und eine Anleitung dazu.</code></p>
   <p>Welche Werkzeuge ein Bot benutzen darf, legst du im Bot unter „Rechte in Missionen“ fest (z. B.
@@ -681,7 +684,7 @@
     <tr><td>Cloud-KI antwortet nicht</td><td>Schlüssel prüfen (Test-Knopf unter KI &amp; Modelle), Guthaben beim Anbieter, Monatslimit unter Kosten.</td></tr>
     <tr><td>Mikrofon geht nicht</td><td>Browser-Erlaubnis für das Mikrofon geben; Chrome oder Edge nutzen; „Strikt lokal“ sperrt die Spracheingabe.</td></tr>
     <tr><td>Missionen brechen ab oder drehen sich im Kreis</td><td>Größeres Modell wählen, Auftrag klarer formulieren, Grenzen unter Missionen erhöhen.</td></tr>
-    <tr><td>Websuche liefert nichts</td><td>Einstellungen → Websuche: SearXNG-Adresse eintragen (oder Claude-Websuche nutzen).</td></tr>
+    <tr><td>Websuche liefert nichts</td><td>Mit Ollama, ChatGPT oder Gemini: Einstellungen → Websuche → Suchdienst „eigene SearXNG“ und Adresse eintragen. Die Claude-Websuche geht nur mit Claude.</td></tr>
     <tr><td>Handy muss neu koppeln</td><td>Zertifikat der Jarvis-CA installieren (Kapitel 18).</td></tr>
     <tr><td>Oberfläche ruckelt</td><td>Einfachere Oberfläche (z. B. Kern) wählen oder „Bewegung: wenig“.</td></tr>
   </table>
@@ -703,6 +706,7 @@
     <tr><td><code>Stell einen Timer auf 10 Minuten</code> · <code>Erinnere mich in 5 Minuten</code></td><td>stellt einen Timer</td></tr>
     <tr><td><code>Öffne YouTube</code> · <code>Öffne</code> + eigener Link</td><td>öffnet die Webseite</td></tr>
     <tr><td><code>Such mal nach …</code></td><td>sucht im Web</td></tr>
+    <tr><td><code>Lies mir tagesschau.de vor</code> · <code>Fasse</code> + Adresse <code>zusammen</code></td><td>liest eine Webseite</td></tr>
     <tr><td><code>Nachrichten zu …</code> · <code>Was gibt es Neues?</code></td><td>zeigt Schlagzeilen</td></tr>
     <tr><td><code>Zeig mir Videos über …</code></td><td>sucht Videos</td></tr>
     <tr><td><code>Merk dir: …</code></td><td>speichert eine Notiz</td></tr>

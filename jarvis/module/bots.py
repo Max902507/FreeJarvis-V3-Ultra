@@ -47,7 +47,7 @@ FORMEN = ["kugel", "wuerfel", "diamant", "pyramide", "kristall", "ring", "stern"
           "arc", "hud", "auge", "globus"]
 MAX_BOTS = 24
 ARTEN = {"text": "Text", "bild": "Bild", "sprache": "Sprache", "sehen": "Sehen", "suche": "Suche", "code": "Code"}
-SPRACHEN = {"": "Deutsch (wie Jarvis)", "en-US": "Englisch (USA)", "en-GB": "Englisch (Großbritannien)",
+SPRACHEN = {"": "wie Jarvis", "en-US": "Englisch (USA)", "en-GB": "Englisch (Großbritannien)",
             "fr-FR": "Französisch", "es-ES": "Spanisch", "it-IT": "Italienisch", "nl-NL": "Niederländisch",
             "pl-PL": "Polnisch", "tr-TR": "Türkisch", "uk-UA": "Ukrainisch", "ru-RU": "Russisch", "pt-BR": "Portugiesisch",
             "ar-SA": "Arabisch", "ja-JP": "Japanisch", "zh-CN": "Chinesisch"}
@@ -89,8 +89,10 @@ LISTE = Option("bots", "objekte", [], G, "Bots", max_eintraege=MAX_BOTS, felder=
 
 def prompt_fuer(s, bot):
     jetzt = datetime.datetime.now()
-    from jarvis.ki.prompt import LAENGE, MONATE, TAGE, Prompt
-    p = ["Du bist %s, ein spezialisierter KI-Bot im Team von %s. Du sprichst Deutsch." % (bot["name"], s.get("name") or "Jarvis"),
+    from jarvis.ki.prompt import LAENGE, MONATE, TAGE, Prompt, sprachregel
+    eigene = bot.get("art") == "sprache" and bot.get("sprache")       # Sprach-Bot: seine eigene Sprache gilt (unten)
+    p = [("Du bist %s, ein spezialisierter KI-Bot im Team von %s." % (bot["name"], s.get("name") or "Jarvis"))
+         + ("" if eigene else " " + sprachregel(s)),
          "Deine Rolle: " + (bot.get("rolle") or "Allgemeiner Helfer") + ".",
          "Deine Antworten werden laut vorgelesen: klare, natürliche Sätze. Kein Markdown, keine Sternchen, keine Emojis. "
          "Code darfst du in einem Codeblock ausgeben, er wird nicht vorgelesen. " + LAENGE.get(s.get("antwortlaenge"), LAENGE["kurz"]),

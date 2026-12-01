@@ -54,7 +54,7 @@
     init(J) {
       cap(J); nachbau();
       for (let i = 0; i < 160; i++) bgs.push({ x: rnd(), y: rnd(), s: rnd(), p: rnd() * TAU });
-      addEventListener("pointermove", e => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; });
+      addEventListener("pointermove", e => { if (J.mausAn === false) { mx = my = 0; return; } mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; });
     },
     resize(w, h) { cx = w / 2; cy = h * 0.38; R = Math.min(w * 0.18, h * 0.235); J.orbit = { x: cx, y: cy, r: R * 1.05 }; },
     draw(ctx, w, h, S) {

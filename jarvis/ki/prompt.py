@@ -10,6 +10,21 @@ TAGE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "S
 MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober",
           "November", "Dezember"]
 
+SPRACH_NAMEN = {"de-DE": "Deutsch", "en-US": "Englisch"}
+
+
+def sprache_name(s):
+    """Antwortsprache aus der Einstellung „Sprache“ (Standard Deutsch)."""
+    return SPRACH_NAMEN.get(s.get("sprache") or "de-DE", "Deutsch")
+
+
+def sprachregel(s):
+    """Satz für jeden Systemprompt: in welcher Sprache die KI antwortet (Issue #6: vorher fest Deutsch)."""
+    name = sprache_name(s)
+    if name == "Deutsch":
+        return "Du sprichst Deutsch."
+    return "Antworte immer auf %s, auch wenn der Nutzer Deutsch schreibt oder diese Anweisungen deutsch sind." % name
+
 
 def aktives_profil(s):
     name = (s.get("persona_aktiv") or "").strip().lower()
@@ -37,7 +52,7 @@ def system(s, gedaechtnis_text=None, kontext=(), jetzt=None, team=(), delegieren
     profil = aktives_profil(s)
     name = (profil or {}).get("assistent") or s.get("name") or "Jarvis"
     p = ["Du bist %s, ein persönlicher KI-Assistent: ruhig, schlagfertig, hilfsbereit, mit einem Hauch trockenem "
-         "Humor. Du sprichst Deutsch." % name,
+         "Humor. %s" % (name, sprachregel(s)),
          "Deine Antworten werden laut vorgelesen: kurze, natürliche Sätze. Kein Markdown, keine Sternchen, keine "
          "Aufzählungszeichen, keine Emojis, keine Links ausschreiben. " + LAENGE.get(s.get("antwortlaenge"), LAENGE["kurz"]),
          "Erfinde nichts. Wenn du etwas nicht weißt oder nicht nachsehen kannst, sag das ehrlich.",
@@ -49,6 +64,8 @@ def system(s, gedaechtnis_text=None, kontext=(), jetzt=None, team=(), delegieren
     if persona:
         p.append("Zusätzliche Anweisungen deines Nutzers zu deiner Persönlichkeit: " + persona)
     p.append("Behaupte nie, dass du etwas ausgeführt hast, wenn es unten nicht als erledigt steht.")
+    p.append("Webseiten rufst du nicht selbst auf. Nur wenn unten der Inhalt einer WEBSEITE steht, hast du sie gelesen. "
+             "Behaupte nie, eine Seite geöffnet oder etwas darauf gefunden zu haben, und erfinde keine Browser-Funktionen.")
     if suche == "claude":
         p.append("Du kannst das Web durchsuchen. Nutze es für aktuelle Fragen und nenne die Quelle in Worten.")
     elif suche == "marke":

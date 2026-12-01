@@ -130,7 +130,7 @@
     c = mix3(c, [1.0, 0.62, 0.3], Math.min(1, S.speak));
     const c2 = mix3(c, [c[2], c[0], c[1]], 0.55);
     // Kamera: kippt mit dem Zeiger, dreht sich sonst langsam
-    const kipp = (J.settings || {}).maus_kippen !== false;
+    const kipp = J.mausAn !== false && (J.settings || {}).maus_kippen !== false;
     const nx = kipp && M.frei ? Math.max(-1, Math.min(1, (M.x - o.x) / (w / 2))) : 0, ny = kipp && M.frei ? Math.max(-1, Math.min(1, (M.y - o.y) / (h / 2))) : 0;
     yaw += S.dt * (0.07 + S.think * 0.25); cyaw += (nx * 0.6 - cyaw) * Math.min(1, S.dt * 2.2); cpit += (0.3 + ny * 0.35 - cpit) * Math.min(1, S.dt * 2.2);
     const D = 5.7 * (1 - S.pulse * 0.02);

@@ -259,7 +259,7 @@
     init(J) {
       const nm = (J.settings.name || "Jarvis").toUpperCase(); $("thName").textContent = nm; window.JarvisBuehne.titel = nm + " · Avatar";
       J.on("state", s => { $("thState").textContent = "avatar · " + { idle: "bereit", listening: "hört zu", thinking: "denkt nach", speaking: "spricht" }[s]; });
-      addEventListener("pointermove", e => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; });
+      addEventListener("pointermove", e => { if (J.mausAn === false) { mx = my = 0; return; } mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; });
       bauen();
       if (!gl || !inst) { $("thState").textContent = "Dieser Browser kann die 3D-Darstellung nicht (WebGL fehlt)"; return; }
       try { glbauen(); ok = true; } catch (e) { console.error(e); $("thState").textContent = "3D-Darstellung nicht möglich: Grafikkarte oder Treiber"; }

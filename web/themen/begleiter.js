@@ -6,7 +6,7 @@
   const J = window.JarvisBuehne, $ = id => window.JarvisBuehne.feld(id), TAU = Math.PI * 2;
   let cx = 0, cy = 0, R = 200, mx = 0, my = 0, lookX = 0, lookY = 0, blinkT = 3, blink = 0, sacc = 0, saccX = 0, saccY = 0, wob = 0;
   const BLOBS = [{ c: [40, 110, 255], r: 0.9, s: 0.31, p: 0 }, { c: [255, 110, 60], r: 0.8, s: 0.23, p: 2.1 }, { c: [30, 180, 110], r: 1.0, s: 0.19, p: 4.0 }, { c: [20, 200, 200], r: 0.6, s: 0.37, p: 1.2 }];
-  addEventListener("mousemove", e => { mx = e.clientX; my = e.clientY; });
+  addEventListener("mousemove", e => { if (J.mausAn === false) { mx = innerWidth / 2; my = innerHeight / 2; return; } mx = e.clientX; my = e.clientY; });
   J.registerTheme({
     id: "begleiter", maus: "abstossen",
     init(J) {

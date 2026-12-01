@@ -34,10 +34,22 @@
       fuellAudio = new Audio(URL.createObjectURL(blob)); fuellAudio.volume = werte.lautstaerke ?? 1;
       fuellAudio.play().catch(() => { /* Autoplay gesperrt: dann eben still */ });
     } catch (x) {
-      if (!antwortDa) browserStimme(satz);                          // ElevenLabs/Piper nicht erreichbar
+      if (!antwortDa && meinNr === Sprecher.nr) { fuellBrowser = true; browserStimme(satz); }   // ElevenLabs/Piper nicht erreichbar
     }
   }
-  function fuellsatzStoppen() { if (fuellAudio) { fuellAudio.pause(); fuellAudio = null; } }
+  // Ton-Wächter (Issue #2): Es spricht immer nur eine Stimme. Ein Füllsatz endet, sobald die Antwort spricht –
+  // auch wenn er ersatzweise über die Browser-Stimme lief (die stoppt pause() nicht, nur speechSynthesis.cancel()).
+  let fuellBrowser = false, antwortAudio = null;
+  function fuellsatzStoppen() {
+    if (fuellAudio) { fuellAudio.pause(); fuellAudio = null; }
+    if (fuellBrowser) { fuellBrowser = false; if ("speechSynthesis" in window) speechSynthesis.cancel(); }
+  }
+  function verstummen() {
+    fuellsatzStoppen();
+    if (antwortAudio) { antwortAudio.onended = antwortAudio.onerror = null; antwortAudio.pause(); const a = antwortAudio; antwortAudio = null; if (a._fertig) a._fertig(); }
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+  }
+  let elfHinweis = false;
 
   function blase(rolle, text, info) {
     const b = J.el("div", { class: "nachricht " + rolle });
@@ -71,6 +83,7 @@
     } else if (e.typ === "wetter" && e.wetter && !e.wetter.fehler) hinweis("Wetter " + e.wetter.ort + ": " + e.wetter.temp + " °C, " + e.wetter.text);
     else if (e.typ === "ha") hinweis("Home Assistant: " + e.info, !e.ok);
     else if (e.typ === "pc") hinweis("PC · " + e.text + ": " + e.info, !e.ok);
+    else if (e.typ === "seite" || e.typ === "hinweis") hinweis(e.text, !!e.fehler);   // Webseite lesen, Websuche-Hinweis (3.0.1)
     else if (e.typ === "freigabe") freigabe(e);
     else if (e.typ === "bild" && /^\/api\/bilder\/datei\?name=[\w.]+$/.test(e.url || "")) {
       const fig = J.el("figure", { class: "bild" });
@@ -189,7 +202,7 @@
   }
 
   function browserStimme(text, istAntwort) {
-    if (istAntwort) fuellsatzStoppen();
+    if (istAntwort) verstummen(); else fuellsatzStoppen();
     const v = stimmeWaehlen();
     if (!text || !v) {
       if (v === null && werte.strikt_lokal && text) hinweis("Strikt lokal: keine lokale Browser-Stimme gefunden, Jarvis bleibt stumm.");
@@ -216,6 +229,7 @@
   const Sprecher = {
     nr: 0, aktiv: false, puffer: "", gesprochen: 0, offen: 0, fertig: false, stimme: null,
     start() {
+      if (antwortAudio) verstummen();                   // neue Frage: die alte Antwort hört auf zu sprechen
       this.nr++; this.puffer = ""; this.gesprochen = 0; this.offen = 0; this.fertig = false;
       this.stimme = werte.stimme === "browser" && werte.satzweise !== false ? stimmeWaehlen() : null;
       this.aktiv = !!this.stimme;
@@ -248,20 +262,31 @@
 
   // Server-Stimmen (Piper lokal, ElevenLabs Cloud) satzweise: Teil 0 holen und abspielen, Teil 1 schon laden …
   async function serverStimme(index) {
-    fuellsatzStoppen();
+    verstummen();                                          // alte Antwort, Füllsatz und Browser-Stimme beenden
     const holen = (teil) => fetch("/api/stimme", { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json", "X-Jarvis": "1" },
-      body: JSON.stringify({ gespraech, nachricht: index, teil }) }).then(async (r) => (r.ok ? { blob: await r.blob(), teile: +(r.headers.get("X-Jarvis-Teile") || 1) } : null));
+      body: JSON.stringify({ gespraech, nachricht: index, teil }) }).then(async (r) => {
+      if (r.status === 403 && werte.stimme === "elevenlabs" && !elfHinweis) {
+        // Lokale Antwort bleibt auf dem PC (Issue #1): einmal sagen, warum jetzt die Browser-Stimme liest
+        elfHinweis = true;
+        hinweis("Lokale Antwort: Die Browser-Stimme liest vor, damit nichts in die Cloud geht. Ändern unter Einstellungen → Datenschutz → „Lokale Antworten an ElevenLabs“.");
+      }
+      return r.ok ? { blob: await r.blob(), teile: +(r.headers.get("X-Jarvis-Teile") || 1) } : null;
+    });
     const nr = ++Sprecher.nr;
     let jetzt = await holen(0).catch(() => null);
     if (!jetzt) return false;
     const anzahl = Math.min(jetzt.teile, 200);
     for (let i = 0; i < anzahl && jetzt && nr === Sprecher.nr; i++) {
       const naechster = i + 1 < anzahl ? holen(i + 1).catch(() => null) : Promise.resolve(null);
+      if (nr !== Sprecher.nr) break;                       // inzwischen spricht etwas anderes
       await new Promise((fertig) => {
         const audio = new Audio(URL.createObjectURL(jetzt.blob)); audio.volume = werte.lautstaerke ?? 1;
+        const ende = () => { if (antwortAudio === audio) antwortAudio = null; fertig(); };
+        audio._fertig = fertig;
         audio.onplay = () => zustand("sprechen");
-        audio.onended = audio.onerror = fertig;
-        audio.play().catch(fertig);
+        audio.onended = audio.onerror = ende;
+        antwortAudio = audio;
+        audio.play().catch(ende);
       });
       jetzt = await naechster;
     }

@@ -228,12 +228,20 @@ def _sse(r):
                 continue
 
 
+def halten(wert):
+    """keep_alive für Ollama: „immer“ ist als Text "-1" gespeichert, Ollama versteht -1 aber nur als Zahl
+    (als Text erwartet es eine Einheit wie 5m und meldet sonst „missing unit in duration“)."""
+    if wert in ("-1", -1):
+        return -1
+    return wert
+
+
 def _ollama(s, modell, system, msgs, z, ereignis):
     url = (s.get("ollama_url") or "").rstrip("/")
     body = {"model": modell, "stream": True, "messages": [{"role": "system", "content": str(system)}] + msgs,
             "options": {"num_predict": s.get("_maxtok") or 900}}
     if s.get("ollama_halten"):
-        body["keep_alive"] = s["ollama_halten"]          # Modell bleibt geladen: nächste Antwort kommt schneller
+        body["keep_alive"] = halten(s["ollama_halten"])  # Modell bleibt geladen: nächste Antwort kommt schneller
     try:
         with netz.oeffnen(url + "/api/chat", erlaubt(s), body, zeit=300) as r:
             for zeile in r:

@@ -1,0 +1,16 @@
+# Alles Persönliche liegt in daten/ und wird nie hochgeladen
+daten/
+
+# Python
+__pycache__/
+*.pyc
+
+# System
+.DS_Store
+Thumbs.db
+desktop.ini
+plugins/
+sicherung/
+
+# Gebaute Pakete gehören als Release-Datei zu GitHub, nicht ins Repository
+release/

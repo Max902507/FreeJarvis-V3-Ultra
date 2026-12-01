@@ -10,7 +10,8 @@ OBERFLAECHEN = ("kern", "gehirn", "plasma", "orbis", "filament", "torus", "hexa"
 KERN = [
     Option("name", "text", "Jarvis", "allgemein", "Name des Assistenten", max_laenge=40),
     Option("nutzer", "text", "", "allgemein", "Dein Name", "So spricht dich Jarvis an.", max_laenge=60),
-    Option("sprache", "wahl", "de-DE", "allgemein", "Sprache", wahl=["de-DE", "en-US"],
+    Option("sprache", "wahl", "de-DE", "allgemein", "Sprache",
+           "Englisch: Jarvis hört, spricht und antwortet auf Englisch. Die Oberfläche bleibt Deutsch.", wahl=["de-DE", "en-US"],
            namen={"de-DE": "Deutsch", "en-US": "Englisch"}),
     Option("oberflaeche", "wahl", "kern", "aussehen", "Oberfläche",
            "Hintergrund der Zentrale. „Kern“ ist der schnelle Standard, „Gehirn“ kommt aus dem Max-Klon, die anderen "

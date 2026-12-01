@@ -1,5 +1,41 @@
 # Änderungen
 
+## 3.0.1 · Erstes Update (01.12.2026)
+
+Behebt die Meldungen aus den GitHub-Issues #1 bis #6. Einspielen über Einstellungen → Updates & Plugins;
+Einstellungen, Gedächtnis, Bots und Plugins bleiben erhalten.
+
+**Fehler behoben**
+- **„Modell geladen halten: immer“** (Issue #3): Jarvis schickte den Wert als Text "-1" an Ollama, Ollama meldete
+  „missing unit in duration“ und es kam keine Antwort. Jetzt geht die Zahl -1 raus (Chat, Missionen, Kamera, Vorwärmen,
+  Tempo-Test). Gespeicherte Einstellungen funktionieren ohne Zutun.
+- **Sprache Englisch** (Issue #6): Die KI bekam fest „Du sprichst Deutsch“. Jetzt antworten Jarvis, Missionen, Bots,
+  Kamera-Antworten und der Twitch-Bot in der eingestellten Sprache. Sprach-Bots behalten ihre eigene Sprache.
+  Die Oberfläche bleibt Deutsch (Hinweis bei der Einstellung).
+- **Maus-Effekte aus** (Issue #4): Der Schalter gilt jetzt für alle Oberflächen. Vorher reagierten Kern, Kosmos,
+  Phantom, Avatar, Torus, Orbis, Gehirn, Hexa, Genom und Begleiter trotzdem auf die Maus (Kippen, Teilchen, Augen).
+- **Stimmen überlagern sich** (Issue #2): Ton-Wächter, es spricht immer nur eine Stimme. Ein Füllsatz, der ersatzweise
+  über die Browser-Stimme lief, wird jetzt ebenfalls beendet, und eine neue Antwort stoppt die alte sofort.
+
+**Verbessert**
+- **Hinweis zur ElevenLabs-Stimme** (Issue #1): Bei lokalen Antworten liest aus Datenschutzgründen die Browser-Stimme.
+  Das sagt Jarvis jetzt einmal im Chat, mit dem Weg zum Schalter „Lokale Antworten an ElevenLabs“. Verhalten unverändert.
+- **Websuche mit lokaler KI** (Issue #5): Steht die Websuche auf „Claude-Websuche“, nutzt aber Ollama, ChatGPT oder
+  Gemini, war die Suche bisher still aus. Jetzt erklärt Jarvis, was fehlt (eigene SearXNG). Außerdem darf die KI nicht
+  mehr behaupten, eine Webseite geöffnet zu haben, wenn sie das nicht hat.
+
+**Neu**
+- **Webseiten lesen** (Issue #5): „Lies mir tagesschau.de vor“ oder „Fasse https://… zusammen“ im Chat, und das
+  Werkzeug `webseite_lesen` in Missionen und im Studio.
+  - Nur Seiten im Internet. Adressen auf diesen PC oder ins Heimnetz (Router, Home Assistant, NAS) sind gesperrt,
+    auch über Weiterleitungen.
+  - Der Inhalt gilt als fremder Text: danach braucht jede PC-Aktion einen Klick. In Missionen braucht das Abrufen
+    nach fremdem Text selbst einen Klick (damit keine Daten über eine Adresse abfließen).
+  - „Strikt lokal“ sperrt es, abschaltbar unter Einstellungen → Websuche → „Webseiten lesen“.
+  - Datenschutz-Übersicht und Handbuch ergänzt.
+
+**Tests:** 27 neue Tests mit Gegenproben (`tests/test_update301.py`).
+
 ## 3.0.0 · Veröffentlichung (23.11.2026)
 
 FreeJarvis 2.1 und der Max-Klon sind jetzt ein Produkt. Zusammenfassung aller Phasen in den Abschnitten darunter.

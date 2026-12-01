@@ -113,7 +113,7 @@ def messen(s, modell):
     body = {"model": modell, "stream": True, "messages": [{"role": "user", "content": TEST_FRAGE}],
             "options": {"num_predict": 120}}
     if s.get("ollama_halten"):
-        body["keep_alive"] = s["ollama_halten"]
+        body["keep_alive"] = anbieter.halten(s["ollama_halten"])
     t0 = time.time()
     erstes, ende = None, {}
     with netz.oeffnen(_ollama_url(s) + "/api/chat", anbieter.erlaubt(s), body, zeit=300) as r:
@@ -168,7 +168,7 @@ class Waermer(object):
 
     def _laden(self, s, modell):
         t0 = time.time()
-        halten = s.get("ollama_halten") or "30m"
+        halten = anbieter.halten(s.get("ollama_halten") or "30m")
         bauen = self.app.dienste.get("vorwaerm_prompt")
         try:
             system = str(bauen(s)) if bauen else ""

@@ -18,11 +18,16 @@ NAME = "websuche"
 TITEL = "Websuche"
 G = "websuche"
 OPTIONEN = [
-    Option("websuche", "bool", False, G, "Websuche", "Aus spart Geld: Bei Claude kostet jede Suche extra."),
+    Option("websuche", "bool", False, G, "Websuche",
+           "Mit lokaler KI (Ollama), ChatGPT oder Gemini geht die Suche nur über eine eigene SearXNG-Instanz (Suchdienst "
+           "„eigene SearXNG“ und Adresse). Die Claude-Websuche geht nur mit Claude und kostet je Suche extra."),
     Option("suche_dienst", "wahl", "claude", G, "Suchdienst",
            "claude: eingebaute Suche von Claude (nur mit Claude). searxng: eigene Instanz, für alle KIs.",
            wahl=["claude", "searxng"], namen={"claude": "Claude-Websuche", "searxng": "eigene SearXNG"}),
     Option("suche_url", "url", "", G, "SearXNG-Adresse", "Zum Beispiel http://192.168.1.20:8080"),
+    Option("webseite_lesen", "bool", True, G, "Webseiten lesen",
+           "Jarvis ruft Seiten ab, wenn du darum bittest („Lies mir tagesschau.de vor“), und darf es in Missionen. "
+           "Nur Seiten im Internet, nie Geräte in deinem Heimnetz. Nach fremdem Text nur mit deinem Klick."),
 ]
 SUCH_RE = re.compile(r"\b(such\w*|google\w*|recherchier\w*|im\s+(?:internet|netz|web)|online|aktuell\w*|neueste\w*|"
                      r"nachrichten|news|schlagzeilen)\b")
@@ -44,6 +49,15 @@ class Websuche(object):
 
     def claude_an(self, s, a):
         return a == "claude" and bool(s.get("websuche")) and s.get("suche_dienst") == "claude" and not s.get("strikt_lokal")
+
+    def problem(self, s, a):
+        """Warum die eingeschaltete Websuche gerade nicht gehen kann (sonst ''). Issue #5: vorher still."""
+        if not s.get("websuche") or s.get("strikt_lokal") or self.searx_an(s) or self.claude_an(s, a):
+            return ""
+        if s.get("suche_dienst") == "claude":
+            return ("Die Websuche steht auf „Claude-Websuche“, die geht nur mit Claude. Für deine KI unter "
+                    "Einstellungen → Websuche den Suchdienst „eigene SearXNG“ wählen und die Adresse eintragen.")
+        return "Für die Websuche fehlt die SearXNG-Adresse (Einstellungen → Websuche)."
 
     def direkt_gemeint(self, text):
         """'Such mal nach …', 'aktuelle Nachrichten': gleich suchen. Gibt den Suchbegriff zurück oder ''."""

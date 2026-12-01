@@ -61,6 +61,8 @@
   // eingestellt von der Szene über registerTheme({maus})) und auf Klick-Wellen. Abschaltbar: Option maus_effekt.
   const RM = 140, WELLE_V = 560, WELLE_T = 1.7;
   let mausAn = true;
+  // Szenen, die die Maus selbst auswerten (Kopf folgt dem Zeiger, 3D-Kamera), fragen B.mausAn (Issue #4).
+  Object.defineProperty(B, "mausAn", { get: () => mausAn, enumerable: true });
   B.glowAt = (c, spr, x, y, size, alpha) => {
     const m = B.maus, modus = (B.theme && B.theme.maus) || "abstossen";
     if (mausAn && size < 56 && modus !== "aus") {
@@ -120,13 +122,14 @@
   window.addEventListener("jarvis-werkzeug", (e) => { B.S.pulse = 1; B.emit("module", (e.detail || {}).name || ""); });
   const BLOCK = "button, a, input, select, textarea, .glas, .kachel, .botkarte";
   addEventListener("pointermove", (e) => {
+    if (!mausAn) return;                                  // Maus-Effekte aus: die Oberfläche bekommt keinen Zeiger
     const m = B.maus;
     m.frei = !(e.target.closest && e.target.closest(BLOCK));
     if (!m.frei) return;
     m.x = e.clientX - versatz; m.y = e.clientY; m.zuletzt = performance.now();
   }, { passive: true });
   addEventListener("pointerdown", (e) => {
-    if (e.button || (e.target.closest && e.target.closest(BLOCK))) return;   // nur Klicks auf den freien Hintergrund
+    if (!mausAn || e.button || (e.target.closest && e.target.closest(BLOCK))) return;   // nur Klicks auf den freien Hintergrund
     B.maus.waves.push({ x: e.clientX - versatz, y: e.clientY, t: 0 }); if (B.maus.waves.length > 5) B.maus.waves.shift();
   });
 
@@ -168,7 +171,7 @@
     S.mic += (pegel - S.mic) * k(pegel > S.mic ? 20 : 6);
     S.pulse *= Math.exp(-dt * 2.2);
     const m = B.maus; m.sx += (m.x - m.sx) * k(6); m.sy += (m.y - m.sy) * k(6);
-    m.an += (((m.zuletzt && jetzt - m.zuletzt < 2500) ? 1 : 0) - m.an) * k(3);
+    m.an += (((mausAn && m.zuletzt && jetzt - m.zuletzt < 2500) ? 1 : 0) - m.an) * k(3);
     for (let i = m.waves.length - 1; i >= 0; i--) { m.waves[i].t += dt; if (m.waves[i].t > 3) m.waves.splice(i, 1); }
     if (Math.abs(mitteX() - B._mx) > 1) groesse();
     if (B.theme && B.theme.draw) {

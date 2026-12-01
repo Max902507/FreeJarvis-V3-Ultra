@@ -66,7 +66,8 @@ def fuellsaetze_lesen(text):
 OPTIONEN = [
     Option("stimme", "wahl", "browser", G, "Stimme",
            "Browser: sofort da, liest satzweise. Piper: lokale Stimme in guter Qualität (Zusatzprogramm, "
-           "siehe Anleitung). ElevenLabs: Cloud-Stimme.", wahl=["browser", "piper", "elevenlabs", "aus"], namen={"browser": "Browser", "piper": "Piper (lokal)", "elevenlabs": "ElevenLabs (Cloud)", "aus": "aus"}),
+           "siehe Anleitung). ElevenLabs: Cloud-Stimme. Antworten der lokalen KI liest sie nur, wenn unter Datenschutz "
+           "„Lokale Antworten an ElevenLabs“ an ist, sonst die Browser-Stimme.", wahl=["browser", "piper", "elevenlabs", "aus"], namen={"browser": "Browser", "piper": "Piper (lokal)", "elevenlabs": "ElevenLabs (Cloud)", "aus": "aus"}),
     Option("satzweise", "bool", True, G, "Satzweise vorlesen",
            "Die Stimme beginnt nach dem ersten Satz, nicht erst nach der ganzen Antwort."),
     Option("piper_pfad", "text", "", G, "Piper-Programm",

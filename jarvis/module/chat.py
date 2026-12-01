@@ -27,7 +27,7 @@ import uuid
 
 from jarvis.ki import anbieter, privat, prompt
 from jarvis.ki.filter import Filter
-from jarvis.kern import dateien, protokoll
+from jarvis.kern import dateien, protokoll, webseite
 from jarvis.kern.einstellungen import Option
 from jarvis.kern.http import Abgebrochen, JarvisFehler
 from jarvis.module.pc import beschreibung as pc_beschreibung
@@ -357,10 +357,32 @@ def gespraech_fuehren(app, gs, g, text, erzwingen, senden):
         if fremd:
             zustand["fremd"] = True
         return txt
-    begriff = suche.direkt_gemeint(text) if searx and not (erg and erg.aktionen) else ""
+    # Webseite lesen (3.0.1, Issue #5): nur auf ausdrücklichen Wunsch („Lies mir tagesschau.de vor“), nie bei
+    # privaten Nachrichten. Der Inhalt ist fremder Text: danach braucht jede PC-Aktion einen Klick.
+    adresse = webseite.gemeint(text) if not (erg and erg.aktionen) and not gruende else ""
+    if adresse and privat.erkennen(adresse, s.get("privat_woerter")):
+        senden({"t": "aktion", "typ": "seite", "text": "Webseite nicht gelesen: Die Adresse enthält private Daten.", "fehler": True})
+        kontext.append("WEBSEITE nicht gelesen: Die Adresse enthält private Daten, sie geht nicht ins Internet. Sag das kurz.")
+    elif adresse:
+        try:
+            url = webseite.adresse_normal(adresse)
+            senden({"t": "aktion", "typ": "seite", "text": "Webseite wird gelesen: " + url[:80]})
+            seite = webseite.lesen(s, url)
+            kontext.append(webseite.fuer_ki(seite))
+            zustand["fremd"] = True
+        except webseite.SeitenFehler as e:
+            senden({"t": "aktion", "typ": "seite", "text": "Webseite nicht gelesen: %s" % e, "fehler": True})
+            kontext.append("WEBSEITE nicht gelesen (%s). Sag dem Nutzer das ehrlich in einem Satz und erfinde keinen "
+                           "Inhalt der Seite." % e)
+    begriff = suche.direkt_gemeint(text) if searx and not (erg and erg.aktionen) and not adresse else ""
     if begriff:
         kontext.append(suchen(begriff))
         gesucht = True
+    elif suche and not adresse and not gruende and not s.get("_claude_websuche") and suche.direkt_gemeint(text):
+        grund = suche.problem(s, a)                    # Websuche an, kann aber nicht gehen (Issue #5): ehrlich sagen
+        if grund:
+            senden({"t": "aktion", "typ": "hinweis", "text": grund, "fehler": True})
+            kontext.append("WEBSUCHE nicht möglich: %s Sag dem Nutzer das kurz und erfinde keine aktuellen Fakten." % grund)
     pc_an = bool(pc and s.get("pc_an"))
 
     def frage_ki(system, filt):

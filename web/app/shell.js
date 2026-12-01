@@ -23,6 +23,7 @@
     const dunkelSystem = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches;
     html.dataset.schema = w.farbschema === "auto" ? (dunkelSystem ? "dunkel" : "hell") : (w.farbschema || "dunkel");
     html.dataset.bewegung = w.bewegung || "voll";
+    html.dataset.maus = w.maus_effekt === false ? "aus" : "an";      // für den Kern (orb.js), der die Maus selbst liest
     window.dispatchEvent(new CustomEvent("jarvis-akzent"));
   };
 

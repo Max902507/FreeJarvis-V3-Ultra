@@ -160,6 +160,27 @@ def _websuche(ktx, a):
     return txt
 
 
+def _webseite(ktx, a):
+    from jarvis.kern import webseite
+    from jarvis.ki import privat
+    adresse = a["adresse"]
+    if privat.erkennen(adresse, ktx.s.get("privat_woerter")):
+        return "NICHT AUSGEFÜHRT: Die Adresse enthält private Daten."
+    try:
+        url = webseite.adresse_normal(adresse)
+    except webseite.SeitenFehler as e:
+        return "NICHT AUSGEFÜHRT: %s" % e
+    # Nach fremdem Text könnte eine Anweisung von einer Webseite Jarvis dazu bringen, Daten in einer Adresse
+    # nach draußen zu schicken. Deshalb dann nur mit Klick.
+    if ktx.fremd and not ktx.app.freigaben.fragen(ktx.senden, "werkzeug", "Webseite abrufen: %s" % url[:200],
+                                                   "nach fremdem Text", url):
+        return "NICHT AUSGEFÜHRT: Der Nutzer hat das Abrufen nicht erlaubt."
+    try:
+        return webseite.fuer_ki(webseite.lesen(ktx.s, url))
+    except webseite.SeitenFehler as e:
+        return "NICHT AUSGEFÜHRT: %s" % e
+
+
 def _bot_fragen(ktx, a):
     team = ktx.app.dienste.get("bots")
     bot = team.nach_name(a["name"]) if team else None
@@ -198,6 +219,11 @@ registrieren(Werkzeug("gedaechtnis_lesen", "Was Jarvis sich über den Nutzer gem
 registrieren(Werkzeug("websuche", "Sucht im Web (eigene SearXNG-Instanz), liefert 5 kurze Auszüge.",
                       {"begriff": "wenige Suchbegriffe"}, _websuche, "aussen", pflicht=("begriff",), fremd=True,
                       verfuegbar=lambda k: "websuche" in k.app.dienste and k.app.dienste["websuche"].searx_an(k.s)
+                      and not k.privat))
+registrieren(Werkzeug("webseite_lesen", "Ruft eine Webseite aus dem Internet ab und liefert ihren Text (Anfang).",
+                      {"adresse": "vollständige Adresse, z. B. https://www.tagesschau.de"}, _webseite, "aussen",
+                      pflicht=("adresse",), fremd=True,
+                      verfuegbar=lambda k: not k.s.get("strikt_lokal") and k.s.get("webseite_lesen") is not False
                       and not k.privat))
 registrieren(Werkzeug("bot_fragen", "Gibt eine Teilaufgabe an einen Bot aus dem Team.",
                       {"name": "Name des Bots", "aufgabe": "vollständige Aufgabe mit allem nötigen Kontext"},

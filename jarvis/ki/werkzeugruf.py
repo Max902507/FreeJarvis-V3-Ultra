@@ -108,7 +108,7 @@ def anfrage(s, a, modell, verlauf, werkzeuge_schema, maxtok=3000):
                     "tools": [{"type": "function", "function": {"name": t["name"], "description": t["beschreibung"],
                                                                 "parameters": t["parameter"]}} for t in werkzeuge_schema]}
             if s.get("ollama_halten"):
-                body["keep_alive"] = s["ollama_halten"]
+                body["keep_alive"] = anb.halten(s["ollama_halten"])
             j = netz.json_anfrage(url + "/api/chat", erlaubt=erlaubt, daten=body, zeit=300)
             if j.get("error"):
                 if "tool" in str(j["error"]).lower():

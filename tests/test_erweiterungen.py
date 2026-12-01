@@ -213,11 +213,12 @@ class Update(unittest.TestCase):
         self.assertFalse(os.path.isdir(os.path.join(self.w, "sicherung")), "abgelehnt wird vor dem Sichern")
 
     def test_echtes_release_paket_ist_gueltig(self):
-        z = os.path.join(helfer.WURZEL, "release", "FreeJarvis-3.0.0.zip")
+        from jarvis import VERSION
+        z = os.path.join(helfer.WURZEL, "release", "FreeJarvis-%s.zip" % VERSION)
         if not os.path.isfile(z):
             self.skipTest("Kein Release-Paket gebaut.")
         with open(z, "rb") as f:
-            p = update.pruefen(f.read(), "3.0.0")
+            p = update.pruefen(f.read(), VERSION)
         self.assertTrue(p["gleich"])
         self.assertGreater(p["dateien"], 100)
 
