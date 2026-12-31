@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 180" role="img" aria-labelledby="title desc">
+<title id="title">JARVIS V3 Ultra</title><desc id="desc">A neural network brain made of fine red glowing lines, floating in a red cosmic field.</desc>
+<defs>
+ <radialGradient id="space"><stop stop-color="#40101d" stop-opacity=".55"/><stop offset="1" stop-color="#05060b" stop-opacity="0"/></radialGradient>
+ <linearGradient id="red" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffb2c0"/><stop offset=".42" stop-color="#ff3157"/><stop offset="1" stop-color="#8d0929"/></linearGradient>
+ <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#d9dce5"/><stop offset="1" stop-color="#858b9a"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+
+<ellipse cx="102" cy="83" rx="105" ry="90" fill="url(#space)"/>
+<g fill="#ff6b85" opacity=".8">
+ <circle cx="20" cy="24" r="1.3"/><circle cx="45" cy="145" r="1"/><circle cx="164" cy="18" r="1.1"/><circle cx="182" cy="130" r="1.4"/><circle cx="98" cy="8" r="1"/><circle cx="14" cy="94" r=".9"/><circle cx="190" cy="67" r=".8"/>
+</g>
+<g transform="translate(22 16)" fill="none" stroke="url(#red)" stroke-width="1.8" stroke-linecap="round" filter="url(#glow)">
+ <path d="M92 12 C55 9 27 31 23 59 C8 83 27 120 55 126 C69 146 103 142 119 129 C143 117 151 89 143 65 C147 35 122 12 92 12Z"/>
+ <path d="M92 12 C82 29 69 37 58 48 L23 59 M58 48 L43 81 L55 126 M58 48 L88 42 L92 12 M88 42 L111 55 L143 65 M88 42 L82 76 L43 81 M82 76 L111 55 L126 91 L143 65 M82 76 L55 126 M82 76 L98 111 L119 129 M43 81 L82 76 L98 111 L55 126 M111 55 L98 111 M126 91 L98 111 M69 37 L82 76 M119 129 L143 99"/>
+ <path d="M92 12 C101 30 111 42 111 55 M23 59 C40 65 43 81 43 81 M55 126 C73 114 82 76 82 76"/>
+</g>
+<g fill="#ffd5dc" filter="url(#glow)">
+ <circle cx="114" cy="28" r="2.2"/><circle cx="80" cy="64" r="2"/><circle cx="103" cy="58" r="2.1"/><circle cx="133" cy="71" r="2.3"/><circle cx="65" cy="97" r="2"/><circle cx="120" cy="127" r="2.1"/><circle cx="164" cy="107" r="1.8"/><circle cx="104" cy="126" r="1.8"/><circle cx="45" cy="75" r="1.8"/><circle cx="153" cy="81" r="1.8"/>
+</g>
+<g fill="none" stroke="#ff3157" opacity=".7" filter="url(#glow)">
+ <ellipse cx="104" cy="88" rx="91" ry="63" stroke-width="1.1"/><ellipse cx="104" cy="88" rx="83" ry="74" stroke-width=".7" transform="rotate(-22 104 88)"/>
+</g>
+<path d="M210 30V150" stroke="#7c1b32" stroke-width="1"/>
+<text x="238" y="91" font-family="Arial, Helvetica, sans-serif" font-size="58" font-weight="700" letter-spacing="1.5" fill="url(#silver)">JARVIS</text>
+<text x="242" y="132" font-family="Arial, Helvetica, sans-serif" font-size="23" font-weight="700" letter-spacing="9" fill="#ff5274">V3 ULTRA</text>
+<text x="243" y="155" font-family="Arial, Helvetica, sans-serif" font-size="10" letter-spacing="4.3" fill="#aeb2c0">YOUR COSMIC AI ASSISTANT</text>
+<path d="M238 142H690" stroke="#752035" stroke-width=".7" opacity=".8"/>
+</svg>

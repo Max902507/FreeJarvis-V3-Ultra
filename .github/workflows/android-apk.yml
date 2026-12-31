@@ -1,0 +1,71 @@
+name: Build JARVIS Android APK
+on:
+  push:
+    branches: [android-formuler-z12]
+    paths: ["android/**", "jarvis/**", "web/**", ".github/workflows/android-apk.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Smoke-test JARVIS Python core
+        run: |
+          python -m compileall -q jarvis
+          python - <<'PY'
+          import tempfile
+          import threading
+          from urllib.request import urlopen
+          from jarvis.app import App
+
+          with tempfile.TemporaryDirectory() as data:
+              app = App(data, plugins=[])
+              server = app.server(0, host="127.0.0.1")
+              thread = threading.Thread(target=server.serve_forever, daemon=True)
+              thread.start()
+              base = "http://127.0.0.1:%d" % server.port
+              try:
+                  with urlopen(base + "/", timeout=5) as response:
+                      assert response.status == 200
+                      assert b"Project JARVIS" in response.read()
+                  with urlopen(base + "/api/status", timeout=5) as response:
+                      assert response.status == 200
+                      assert b'"ok": true' in response.read()
+              finally:
+                  server.shutdown()
+                  server.server_close()
+          print("JARVIS Python core smoke test passed.")
+          PY
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Prepare JARVIS files
+        shell: bash
+        run: |
+          mkdir -p android/app/src/main/python
+          mkdir -p android/app/src/main/assets/freejarvis
+          cp -R jarvis android/app/src/main/python/jarvis
+          cp -R web android/app/src/main/assets/freejarvis/web
+      - name: Build debug APK
+        run: gradle -p android :app:assembleDebug
+      - name: Publish direct APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-latest --yes || true
+          git push origin :refs/tags/android-latest || true
+          gh release create android-latest android/app/build/outputs/apk/debug/app-debug.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "JARVIS V3 ULTRA – Formuler Z12 (latest)" \
+            --notes "Automatisch erstellter Android-Testbuild. Direkter APK-Download." \
+            --prerelease
