@@ -23,6 +23,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var status: TextView
     private val executor = Executors.newSingleThreadExecutor()
     private var pendingWebPermission: PermissionRequest? = null
+    private var pageLoadFailed = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,16 +45,24 @@ class MainActivity : AppCompatActivity() {
         webView.settings.domStorageEnabled = true
         webView.settings.mediaPlaybackRequiresUserGesture = false
         webView.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                pageLoadFailed = false
+                status.text = "FreeJarvis lädt die Oberfläche …"
+                status.visibility = View.VISIBLE
+            }
+
             override fun onPageFinished(view: WebView, url: String) {
-                status.visibility = View.GONE
+                // WebView ruft onPageFinished auch nach Ladefehlern auf. Fehleranzeige deshalb nicht ausblenden.
+                if (!pageLoadFailed) status.visibility = View.GONE
             }
 
             override fun onReceivedError(view: WebView, request: android.webkit.WebResourceRequest,
                 error: android.webkit.WebResourceError) {
                 if (request.isForMainFrame) {
+                    pageLoadFailed = true
                     status.text = "Weboberfläche konnte nicht geladen werden.\\n" +
                         (error.description?.toString() ?: "Unbekannter WebView-Fehler") +
-                        "\\nAdresse: " + request.url
+                        "\\nFehlercode: " + error.errorCode + "\\nAdresse: " + request.url
                     status.visibility = View.VISIBLE
                 }
             }
@@ -61,10 +70,18 @@ class MainActivity : AppCompatActivity() {
             override fun onReceivedHttpError(view: WebView, request: android.webkit.WebResourceRequest,
                 response: android.webkit.WebResourceResponse) {
                 if (request.isForMainFrame) {
+                    pageLoadFailed = true
                     status.text = "FreeJarvis-Server meldet HTTP " + response.statusCode +
                         "\\nAdresse: " + request.url
                     status.visibility = View.VISIBLE
                 }
+            }
+
+            override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+                pageLoadFailed = true
+                status.text = "Android WebView wurde beendet. Bitte FreeJarvis neu starten."
+                status.visibility = View.VISIBLE
+                return true
             }
         }
         webView.webChromeClient = object : WebChromeClient() {
