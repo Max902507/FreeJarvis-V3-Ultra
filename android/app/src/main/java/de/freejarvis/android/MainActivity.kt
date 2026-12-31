@@ -60,9 +60,9 @@ class MainActivity : AppCompatActivity() {
                 error: android.webkit.WebResourceError) {
                 if (request.isForMainFrame) {
                     pageLoadFailed = true
-                    status.text = "Weboberfläche konnte nicht geladen werden.\\n" +
+                    status.text = "Weboberfläche konnte nicht geladen werden.\n" +
                         (error.description?.toString() ?: "Unbekannter WebView-Fehler") +
-                        "\\nFehlercode: " + error.errorCode + "\\nAdresse: " + request.url
+                        "\nFehlercode: " + error.errorCode + "\nAdresse: " + request.url
                     status.visibility = View.VISIBLE
                 }
             }
@@ -72,7 +72,7 @@ class MainActivity : AppCompatActivity() {
                 if (request.isForMainFrame) {
                     pageLoadFailed = true
                     status.text = "FreeJarvis-Server meldet HTTP " + response.statusCode +
-                        "\\nAdresse: " + request.url
+                        "\nAdresse: " + request.url
                     status.visibility = View.VISIBLE
                 }
             }
