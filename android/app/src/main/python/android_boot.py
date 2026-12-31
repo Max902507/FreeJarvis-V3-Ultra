@@ -22,7 +22,7 @@ def start(project_root, data_dir):
     global _app, _server
     os.environ["JARVIS_DATEN"] = data_dir
     os.makedirs(data_dir, exist_ok=True)
-    _protokollieren(data_dir, "FreeJarvis Android-Start")
+    _protokollieren(data_dir, "JARVIS Android-Start")
     try:
         # Vor App-Import umbiegen, da jarvis.kern.http WEB beim Import übernimmt.
         from jarvis.kern import pfade
@@ -31,7 +31,7 @@ def start(project_root, data_dir):
             raise FileNotFoundError("Weboberfläche fehlt: " + os.path.join(pfade.WEB, "index.html"))
 
         from jarvis.app import App
-        _app = App(data_dir)
+        _app = App(data_dir, plugins=[])
         _server = _app.server(5050, host="127.0.0.1")
         threading.Thread(target=_server.serve_forever, daemon=True, name="freejarvis-http").start()
 
