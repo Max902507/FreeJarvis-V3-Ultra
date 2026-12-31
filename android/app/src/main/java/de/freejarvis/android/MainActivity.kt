@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.View
+import android.webkit.ConsoleMessage
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -85,6 +86,19 @@ class MainActivity : AppCompatActivity() {
             }
         }
         webView.webChromeClient = object : WebChromeClient() {
+            override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+                if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+                    runOnUiThread {
+                        pageLoadFailed = true
+                        status.text = "JavaScript-Fehler:\n" + message.message() +
+                            "\nDatei: " + message.sourceId() + ":" + message.lineNumber()
+                        status.visibility = View.VISIBLE
+                    }
+                    return true
+                }
+                return false
+            }
+
             override fun onPermissionRequest(request: PermissionRequest) {
                 runOnUiThread {
                     val audio = request.resources.filter {
