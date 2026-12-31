@@ -3,7 +3,7 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.software.leanback" android:required="false" />
-    <application android:allowBackup="false" android:icon="@drawable/freejarvis_icon" android:roundIcon="@drawable/freejarvis_icon" android:label="FreeJarvis V3 Ultra"
+    <application android:allowBackup="false" android:icon="@drawable/freejarvis_icon" android:roundIcon="@drawable/freejarvis_icon" android:label="JARVIS V3 ULTRA"
         android:theme="@style/AppTheme" android:usesCleartextTraffic="true"
         android:supportsRtl="true">
         <activity android:name=".MainActivity"
