@@ -33,7 +33,7 @@ class MainActivity : AppCompatActivity() {
         val frame = FrameLayout(this)
         webView = WebView(this)
         status = TextView(this).apply {
-            text = "FreeJarvis startet …"
+            text = "JARVIS startet …"
             textSize = 20f
             setTextColor(0xFFFFFFFF.toInt())
             setBackgroundColor(0xFF10131A.toInt())
@@ -48,7 +48,7 @@ class MainActivity : AppCompatActivity() {
         webView.webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                 pageLoadFailed = false
-                status.text = "FreeJarvis lädt die Oberfläche …"
+                status.text = "JARVIS lädt die Oberfläche …"
                 status.visibility = View.VISIBLE
             }
 
@@ -72,7 +72,7 @@ class MainActivity : AppCompatActivity() {
                 response: android.webkit.WebResourceResponse) {
                 if (request.isForMainFrame) {
                     pageLoadFailed = true
-                    status.text = "FreeJarvis-Server meldet HTTP " + response.statusCode +
+                    status.text = "JARVIS-Server meldet HTTP " + response.statusCode +
                         "\nAdresse: " + request.url
                     status.visibility = View.VISIBLE
                 }
@@ -80,7 +80,7 @@ class MainActivity : AppCompatActivity() {
 
             override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
                 pageLoadFailed = true
-                status.text = "Android WebView wurde beendet. Bitte FreeJarvis neu starten."
+                status.text = "Android WebView wurde beendet. Bitte JARVIS neu starten."
                 status.visibility = View.VISIBLE
                 return true
             }
@@ -128,13 +128,13 @@ class MainActivity : AppCompatActivity() {
                 val port = Python.getInstance().getModule("android_boot")
                     .callAttr("start", root.absolutePath, File(filesDir, "data").absolutePath).toInt()
                 runOnUiThread {
-                    status.text = "FreeJarvis lädt die Oberfläche …"
+                    status.text = "JARVIS lädt die Oberfläche …"
                     status.visibility = View.VISIBLE
                     webView.loadUrl("http://127.0.0.1:$port/")
                 }
             } catch (e: Exception) {
                 runOnUiThread {
-                    status.text = "FreeJarvis konnte nicht starten.\n" +
+                    status.text = "JARVIS konnte nicht starten.\n" +
                         (e.message ?: e.javaClass.simpleName)
                     status.visibility = View.VISIBLE
                 }
