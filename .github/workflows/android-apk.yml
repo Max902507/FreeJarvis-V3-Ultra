@@ -1,4 +1,4 @@
-name: Build FreeJarvis Android APK
+name: Build JARVIS Android APK
 on:
   push:
     branches: [android-formuler-z12]
@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Smoke-test FreeJarvis Python core
+      - name: Smoke-test JARVIS Python core
         run: |
           python -m compileall -q jarvis
           python - <<'PY'
@@ -32,14 +32,14 @@ jobs:
               try:
                   with urlopen(base + "/", timeout=5) as response:
                       assert response.status == 200
-                      assert b"Project FreeJarvis" in response.read()
+                      assert b"Project JARVIS" in response.read()
                   with urlopen(base + "/api/status", timeout=5) as response:
                       assert response.status == 200
                       assert b'"ok": true' in response.read()
               finally:
                   server.shutdown()
                   server.server_close()
-          print("FreeJarvis Python core smoke test passed.")
+          print("JARVIS Python core smoke test passed.")
           PY
       - uses: actions/setup-java@v4
         with:
@@ -48,7 +48,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Prepare FreeJarvis files
+      - name: Prepare JARVIS files
         shell: bash
         run: |
           mkdir -p android/app/src/main/python
@@ -59,7 +59,7 @@ jobs:
         run: gradle -p android :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: FreeJarvis-Formuler-Z12-debug
+          name: JARVIS-Formuler-Z12-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
