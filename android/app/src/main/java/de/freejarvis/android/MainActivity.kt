@@ -31,7 +31,7 @@ class MainActivity : AppCompatActivity() {
         window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN or
             View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
         val frame = FrameLayout(this)
-        webView = WebView(this)
+        webView = WebView(this).apply { setBackgroundColor(0xFF05080E.toInt()) }
         status = TextView(this).apply {
             text = "JARVIS startet …"
             textSize = 20f
