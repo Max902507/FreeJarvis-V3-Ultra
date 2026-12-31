@@ -5,7 +5,7 @@ on:
     paths: ["android/**", "jarvis/**", "web/**", ".github/workflows/android-apk.yml"]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -57,9 +57,15 @@ jobs:
           cp -R web android/app/src/main/assets/freejarvis/web
       - name: Build debug APK
         run: gradle -p android :app:assembleDebug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: JARVIS-Formuler-Z12-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
+      - name: Publish direct APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-latest --yes || true
+          git push origin :refs/tags/android-latest || true
+          gh release create android-latest android/app/build/outputs/apk/debug/app-debug.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "JARVIS V3 ULTRA – Formuler Z12 (latest)" \
+            --notes "Automatisch erstellter Android-Testbuild. Direkter APK-Download." \
+            --prerelease
