@@ -81,3 +81,8 @@ body.bot-hover { cursor: pointer; }
 .fuss a { color: var(--leise); text-decoration: none; }
 .fuss a:hover { color: var(--akzent-glanz); }
 @media (max-width: 760px) { .fuss { display: none; } }
+
+/* Cosmic red neural identity */
+.marke { min-width: 0; }
+.freejarvis-logo { display:block; width: min(245px, 27vw); height: 42px; object-fit: contain; object-position: left center; }
+@media (max-width: 760px) { .freejarvis-logo { width: 178px; height: 36px; } }
