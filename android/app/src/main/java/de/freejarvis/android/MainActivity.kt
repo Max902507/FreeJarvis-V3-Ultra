@@ -43,7 +43,30 @@ class MainActivity : AppCompatActivity() {
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
         webView.settings.mediaPlaybackRequiresUserGesture = false
-        webView.webViewClient = WebViewClient()
+        webView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String) {
+                status.visibility = View.GONE
+            }
+
+            override fun onReceivedError(view: WebView, request: android.webkit.WebResourceRequest,
+                error: android.webkit.WebResourceError) {
+                if (request.isForMainFrame) {
+                    status.text = "Weboberfläche konnte nicht geladen werden.\\n" +
+                        (error.description?.toString() ?: "Unbekannter WebView-Fehler") +
+                        "\\nAdresse: " + request.url
+                    status.visibility = View.VISIBLE
+                }
+            }
+
+            override fun onReceivedHttpError(view: WebView, request: android.webkit.WebResourceRequest,
+                response: android.webkit.WebResourceResponse) {
+                if (request.isForMainFrame) {
+                    status.text = "FreeJarvis-Server meldet HTTP " + response.statusCode +
+                        "\\nAdresse: " + request.url
+                    status.visibility = View.VISIBLE
+                }
+            }
+        }
         webView.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
                 runOnUiThread {
@@ -74,8 +97,9 @@ class MainActivity : AppCompatActivity() {
                 val port = Python.getInstance().getModule("android_boot")
                     .callAttr("start", root.absolutePath, File(filesDir, "data").absolutePath).toInt()
                 runOnUiThread {
-                    status.visibility = View.GONE
-                    webView.loadUrl("http://localhost:$port/")
+                    status.text = "FreeJarvis lädt die Oberfläche …"
+                    status.visibility = View.VISIBLE
+                    webView.loadUrl("http://127.0.0.1:$port/")
                 }
             } catch (e: Exception) {
                 runOnUiThread {
