@@ -11,6 +11,36 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Smoke-test FreeJarvis Python core
+        run: |
+          python -m compileall -q jarvis
+          python - <<'PY'
+          import tempfile
+          import threading
+          from urllib.request import urlopen
+          from jarvis.app import App
+
+          with tempfile.TemporaryDirectory() as data:
+              app = App(data, plugins=[])
+              server = app.server(0, host="127.0.0.1")
+              thread = threading.Thread(target=server.serve_forever, daemon=True)
+              thread.start()
+              base = "http://127.0.0.1:%d" % server.port
+              try:
+                  with urlopen(base + "/", timeout=5) as response:
+                      assert response.status == 200
+                      assert b"Project FreeJarvis" in response.read()
+                  with urlopen(base + "/api/status", timeout=5) as response:
+                      assert response.status == 200
+                      assert b'"ok": true' in response.read()
+              finally:
+                  server.shutdown()
+                  server.server_close()
+          print("FreeJarvis Python core smoke test passed.")
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
