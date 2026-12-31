@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 180" role="img" aria-labelledby="title desc">
-<title id="title">FreeJarvis V3 Ultra</title><desc id="desc">A neural network brain made of fine red glowing lines, floating in a red cosmic field.</desc>
+<title id="title">JARVIS V3 Ultra</title><desc id="desc">A neural network brain made of fine red glowing lines, floating in a red cosmic field.</desc>
 <defs>
  <radialGradient id="space"><stop stop-color="#40101d" stop-opacity=".55"/><stop offset="1" stop-color="#05060b" stop-opacity="0"/></radialGradient>
  <linearGradient id="red" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffb2c0"/><stop offset=".42" stop-color="#ff3157"/><stop offset="1" stop-color="#8d0929"/></linearGradient>
